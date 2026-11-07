@@ -25,6 +25,8 @@ Description: Provides dynamic-programming clustering methods for one or more
     analysis, evaluation metrics, comparison methods, benchmark datasets, and
     base or 'ggplot2' figures.
 License: GPL (>= 3)
+URL: https://github.com/karunaredz/clusta
+BugReports: https://github.com/karunaredz/clusta/issues
 Encoding: UTF-8
 LazyData: true
 Depends: R (>= 4.1.0)
