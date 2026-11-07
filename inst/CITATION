@@ -1,0 +1,33 @@
+citHeader("To cite clusta in publications, please cite the S-MPDP paper for the
+method and the package entry for the software:")
+
+bibentry(
+  bibtype = "Article",
+  title   = paste("Spectral Mathematical Programming Dynamic Programming",
+                  "Clustering: A Distribution-Aware Multivariate Clustering",
+                  "Algorithm with Optimal Boundary Selection"),
+  author  = c(person(c("Karuna", "G."), "Reddy"),
+              person("Gabiriele", "Bulivou"),
+              person(c("M.", "G.", "M."), "Khan")),
+  year    = "2026",
+  journal = "Manuscript",
+  textVersion = paste(
+    "Reddy, K. G., Bulivou, G. and Khan, M. G. M. (2026).",
+    "Spectral Mathematical Programming Dynamic Programming Clustering:",
+    "A Distribution-Aware Multivariate Clustering Algorithm with Optimal",
+    "Boundary Selection. Manuscript.")
+)
+
+bibentry(
+  bibtype = "Manual",
+  title   = "clusta: Spectral, Distribution-Aware and Dynamic-Programming Clustering",
+  author  = c(person(c("Karuna", "G."), "Reddy"),
+              person("Gabiriele", "Bulivou"),
+              person(c("M.", "G.", "M."), "Khan")),
+  year    = "2026",
+  note    = "R package version 1.0-1",
+  textVersion = paste(
+    "Reddy, K. G., Bulivou, G. and Khan, M. G. M. (2026).",
+    "clusta: Spectral, Distribution-Aware and Dynamic-Programming Clustering.",
+    "R package version 1.0-1.")
+)

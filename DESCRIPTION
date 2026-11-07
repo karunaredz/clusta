@@ -1,0 +1,41 @@
+Package: clusta
+Type: Package
+Title: Spectral, Distribution-Aware and Dynamic-Programming Clustering
+Version: 1.0-1
+Date: 2026-10-28
+Authors@R: c(
+    person("Karuna G.", "Reddy",
+           email = "karuna.reddy@auckland.ac.nz",
+           role  = c("aut", "cre")),
+    person("Gabiriele", "Bulivou",
+           email = "gabiriele.bulivou@usp.ac.fj",
+           role  = "aut"),
+    person("M. G. M.", "Khan",
+           email = "mgm.khan@usp.ac.fj",
+           role  = "aut")
+  )
+Description: Provides dynamic-programming clustering methods for one or more
+    variables. For one variable, the package finds the globally optimal
+    contiguous partition for the stated objective. Multivariate methods use
+    projection, separating directions, sequence order, graph structure, or
+    spectral unfolding. The main method is Spectral Mathematical Programming
+    Dynamic Programming clustering, or S-MPDP. It unfolds non-convex data into
+    one ordered signal and places cluster boundaries with a distribution-aware
+    dynamic program. The package also provides cluster diagnostics, stability
+    analysis, evaluation metrics, comparison methods, benchmark datasets, and
+    base or 'ggplot2' figures.
+License: GPL (>= 3)
+Encoding: UTF-8
+LazyData: true
+Depends: R (>= 4.1.0)
+Imports: stats, graphics, grDevices, utils, fitdistrplus
+Suggests: FitVerse (>= 1.0-2), shiny, bslib, ggplot2, DT, cluster, clue,
+        mclust, dbscan, mlbench, sClust, MASS, testthat (>= 3.0.0), knitr,
+        rmarkdown
+VignetteBuilder: knitr
+NeedsCompilation: no
+Author: Karuna G. Reddy [aut, cre],
+  Gabiriele Bulivou [aut],
+  M. G. M. Khan [aut]
+Maintainer: Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
+Config/roxygen2/version: 8.0.0

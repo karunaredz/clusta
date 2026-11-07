@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 230" role="img" aria-label="clusta hex logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12335c"/>
+      <stop offset="1" stop-color="#0b2545"/>
+    </linearGradient>
+  </defs>
+
+  <!-- hex sticker -->
+  <polygon points="100,4 186,52 186,178 100,226 14,178 14,52"
+           fill="url(#bg)" stroke="#14427a" stroke-width="6"/>
+  <polygon points="100,4 186,52 186,178 100,226 14,178 14,52"
+           fill="none" stroke="#56B4E9" stroke-width="2" opacity="0.45"/>
+
+  <!-- cluster A: wide tilted ellipse, light blue, 6 points -->
+  <ellipse cx="74" cy="52" rx="34" ry="16" fill="#56B4E9" opacity="0.15"
+           transform="rotate(-24 74 52)"/>
+  <g fill="#56B4E9">
+    <circle cx="52" cy="52" r="4.2"/>
+    <circle cx="64" cy="44" r="5.2"/>
+    <circle cx="76" cy="48" r="4.6"/>
+    <circle cx="70" cy="58" r="4"/>
+    <circle cx="86" cy="44" r="5"/>
+    <circle cx="92" cy="54" r="4.2"/>
+  </g>
+
+  <!-- cluster B: upright narrow oval, orange, 3 points -->
+  <ellipse cx="140" cy="88" rx="16" ry="26" fill="#E69F00" opacity="0.15"
+           transform="rotate(12 140 88)"/>
+  <g fill="#E69F00">
+    <circle cx="136" cy="72" r="5"/>
+    <circle cx="146" cy="86" r="5.6"/>
+    <circle cx="138" cy="102" r="4.6"/>
+  </g>
+
+  <!-- cluster C: long diagonal ellipse, green, 8 points -->
+  <ellipse cx="80" cy="128" rx="40" ry="14" fill="#34D399" opacity="0.15"
+           transform="rotate(-26 80 128)"/>
+  <g fill="#34D399">
+    <circle cx="56" cy="138" r="4.2"/>
+    <circle cx="66" cy="132" r="5"/>
+    <circle cx="76" cy="128" r="4.4"/>
+    <circle cx="84" cy="126" r="5.4"/>
+    <circle cx="92" cy="122" r="4"/>
+    <circle cx="100" cy="118" r="4.8"/>
+    <circle cx="72" cy="136" r="3.6"/>
+    <circle cx="96" cy="128" r="4"/>
+  </g>
+
+  <!-- wordmark -->
+  <text x="100" y="190" text-anchor="middle"
+        font-family="'Plus Jakarta Sans','Segoe UI',Helvetica,Arial,sans-serif"
+        font-size="40" font-weight="700" fill="#ffffff" letter-spacing="-1">clusta</text>
+</svg>

@@ -1,0 +1,11 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.DS_Store$
+^.*/\.DS_Store$
+^cran-comments\.md$
+^\.github$
+^README\.Rmd$
+^\.Rhistory$
+^Rplots\.pdf$
+^clusta_demo_output$
+^inst/app/demo_figures$

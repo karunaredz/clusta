@@ -1,0 +1,11 @@
+"dataset","observations","features","classes","missing_values"
+"glass",214,9,6,0
+"ceramic",88,17,2,0
+"raisin",900,7,2,0
+"breast_cancer",569,30,2,0
+"rice",3810,7,2,0
+"image_segmentation",2310,19,7,0
+"waveform",5000,21,3,0
+"v_shape",400,2,2,0
+"cassini",2000,2,3,0
+"smpdp_toy",8,2,2,0

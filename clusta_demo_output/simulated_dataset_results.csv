@@ -1,0 +1,7 @@
+"dataset","n","h","q","ARI","NMI","Silhouette","Purity","Accuracy"
+"two_moons",500,2,15,0.992,0.981,0.649,0.998,0.998
+"v_shape",400,2,15,1,1,0.379,1,1
+"concentric_circles",600,2,15,1,1,0.087,1,1
+"three_spirals",900,3,13,1,1,-0.006,1,1
+"smiley_shapes",400,3,8,0.459,0.428,0.124,0.75,0.74
+"cassini",600,3,10,1,1,0.35,1,1
