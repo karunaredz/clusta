@@ -41,7 +41,7 @@ return a different final number of groups because the algorithm splits clusters
 over several levels. A warning reports the difference.
 }
 \examples{
-\dontrun{
+\donttest{
 preds <- run_clustering_benchmarks(iris[, 1:4], L = 3, k_neb = 50)
 t(sapply(preds, function(p) cluster_metrics(iris[, 1:4], iris$Species, p)))
 }

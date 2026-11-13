@@ -27,10 +27,10 @@ utils::globalVariables(c("X1", "X2", "cluster", "xx", "yy", "sil_width",
 #' @param base_size Base font size (default 13).
 #' @return A \code{ggplot} object.
 #' @examples
-#' \dontrun{
-#' X  <- rbind(matrix(rnorm(100, 0), 50, 2), matrix(rnorm(100, 5), 50, 2))
-#' cl <- clusta(X, k = 2, method = "exact2d")
-#' fviz_clusta(cl)
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   X  <- rbind(matrix(rnorm(40, 0), 20, 2), matrix(rnorm(40, 5), 20, 2))
+#'   cl <- clusta(X, k = 2, method = "exact2d")
+#'   fviz_clusta(cl)
 #' }
 #' @author Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan
 #' @export

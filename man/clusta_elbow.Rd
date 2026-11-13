@@ -30,10 +30,8 @@ width, and the certified optimality gap. With \code{plot = TRUE} it draws a
 three-panel diagnostic figure.
 }
 \examples{
-\dontrun{
 x <- c(rnorm(80, 0), rnorm(80, 6), rnorm(80, 13))
 clusta_elbow(x, k_range = 1:8)
-}
 }
 \author{
 Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan

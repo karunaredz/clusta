@@ -40,13 +40,11 @@
 #'   \code{print} and \code{plot} methods.
 #'
 #' @examples
-#' \dontrun{
 #' data(ceramic)
 #' X <- ceramic[, setdiff(names(ceramic), "class")]
 #' sk <- suggest_k(X, k_neighbors = 41)
 #' sk
 #' plot(sk)
-#' }
 #' @seealso \code{\link{spectral_mpdp}}, \code{\link{cluster_stability}}
 #' @author Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan
 #' @export
@@ -152,7 +150,7 @@ plot.smpdp_k <- function(x, ...) {
 #'   clusters), \code{B} and \code{h}. Has \code{print} and \code{plot} methods.
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(ceramic)
 #' X <- ceramic[, setdiff(names(ceramic), "class")]
 #' cs <- cluster_stability(X, h = 2, k_neighbors = 41, B = 20, seed = 12345)

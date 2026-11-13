@@ -123,7 +123,6 @@ A method can be selected automatically or supplied by the user.
 }
 }
 \examples{
-\dontrun{
 set.seed(1)
 # one variable -> exact global
 x  <- c(rnorm(60, 0), rnorm(60, 6), rnorm(60, 13))
@@ -136,7 +135,6 @@ plot(cl)
 
 # many variables -> projection to PC1, exact DP on the score
 clusta(iris[, 1:4], k = 3, method = "projection")
-}
 }
 \author{
 Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan

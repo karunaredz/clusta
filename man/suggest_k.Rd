@@ -35,13 +35,11 @@ built once. A clear, isolated gap supports a candidate value of \eqn{k}.
 A flat spectrum does not strongly support any single value.
 }
 \examples{
-\dontrun{
 data(ceramic)
 X <- ceramic[, setdiff(names(ceramic), "class")]
 sk <- suggest_k(X, k_neighbors = 41)
 sk
 plot(sk)
-}
 }
 \seealso{
 \code{\link{spectral_mpdp}}, \code{\link{cluster_stability}}

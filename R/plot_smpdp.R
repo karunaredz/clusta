@@ -108,14 +108,12 @@ utils::globalVariables(c("A", "B", "conf", "signal", "idx", "value",
 #'   \code{ggplot} object.
 #'
 #' @examples
-#' \dontrun{
 #' data(ceramic)
 #' res <- spectral_mpdp(ceramic[, setdiff(names(ceramic), "class")],
 #'                      h = 2, k_neighbors = 41)
 #' plot(res, "clusters")
 #' plot(res, "signal")
 #' plot(res, "eigengap")
-#' }
 #' @name plot.smpdp
 #' @seealso \code{\link{spectral_mpdp}}
 #' @author Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan

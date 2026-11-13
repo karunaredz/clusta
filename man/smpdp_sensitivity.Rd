@@ -48,7 +48,7 @@ Without \code{truth}, the grid uses average silhouette width. With
 \code{truth}, the grid also reports ARI and NMI.
 }
 \examples{
-\dontrun{
+\donttest{
 d <- gen_two_moons(300)
 s <- smpdp_sensitivity(d[, c("x", "y")], d$class,
                        k_grid = c(5, 10, 15, 20), h_grid = 2:3)

@@ -164,13 +164,12 @@
 #'   clusters.
 #'
 #' @examples
-#' \dontrun{
-#' res <- spectral_mpdp(iris[, 1:4], h = 3, k_neighbors = 50)
-#' cluster_metrics(iris[, 1:4], iris$Species, res$cluster_results$cluster)
+#' set.seed(1)
+#' pred <- kmeans(iris[, 1:4], centers = 3, nstart = 10)$cluster
+#' cluster_metrics(iris[, 1:4], iris$Species, pred)
 #'
 #' # unlabelled data: the three internal indices are still returned
-#' cluster_metrics(iris[, 1:4], NULL, res$cluster_results$cluster)
-#' }
+#' cluster_metrics(iris[, 1:4], NULL, pred)
 #' @author Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan
 #' @export
 cluster_metrics <- function(X, true_labels, pred_labels,
@@ -266,7 +265,7 @@ cluster_metrics <- function(X, true_labels, pred_labels,
 #'
 #' @return A named list of integer label vectors, one per method.
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' preds <- run_clustering_benchmarks(iris[, 1:4], L = 3, k_neb = 50)
 #' t(sapply(preds, function(p) cluster_metrics(iris[, 1:4], iris$Species, p)))
 #' }

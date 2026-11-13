@@ -101,7 +101,6 @@
 #'   \code{plot}, \code{fitted}, \code{predict} and \code{\link{fviz_clusta}}.
 #'
 #' @examples
-#' \dontrun{
 #' set.seed(1)
 #' # one variable -> exact global
 #' x  <- c(rnorm(60, 0), rnorm(60, 6), rnorm(60, 13))
@@ -114,7 +113,6 @@
 #'
 #' # many variables -> projection to PC1, exact DP on the score
 #' clusta(iris[, 1:4], k = 3, method = "projection")
-#' }
 #' @author Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan
 #' @export
 clusta <- function(data, k, method = NULL, objective = c("neyman", "gaussian", "wcss"),
@@ -224,10 +222,8 @@ clusta <- function(data, k, method = NULL, objective = c("neyman", "gaussian", "
 #'   \code{objective}, \code{scale}, \code{k_neighbors}, or \code{fit_engine}.
 #' @return A data frame with one row per method.
 #' @examples
-#' \dontrun{
 #' set.seed(1); x <- c(rnorm(50, 0), rnorm(50, 5), rnorm(50, 12))
 #' clusta_compare(x, k = 3, seed = 1)
-#' }
 #' @author Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan
 #' @export
 clusta_compare <- function(data, k, method = NULL, nstart = 1L, seed = NULL, ...) {

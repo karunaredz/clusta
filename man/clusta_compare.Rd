@@ -26,10 +26,8 @@ each, plus the gap. For \code{"wcss"}/\code{"exact2d"} the clusta value is
 a certified optimum, so its WCSS is \eqn{\leq} k-means.
 }
 \examples{
-\dontrun{
 set.seed(1); x <- c(rnorm(50, 0), rnorm(50, 5), rnorm(50, 12))
 clusta_compare(x, k = 3, seed = 1)
-}
 }
 \author{
 Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan

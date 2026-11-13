@@ -23,7 +23,17 @@ Description: Provides dynamic-programming clustering methods for one or more
     one ordered signal and places cluster boundaries with a distribution-aware
     dynamic program. The package also provides cluster diagnostics, stability
     analysis, evaluation metrics, comparison methods, benchmark datasets, and
-    base or 'ggplot2' figures.
+    base or 'ggplot2' figures. The distribution-aware dynamic-programming
+    component follows Khan, Khan and Ahsan (2002)
+    <doi:10.1177/0008068320020518>, Reddy and Khan (2018)
+    <doi:10.1080/03610926.2018.1473609>, and Reddy and Khan (2020)
+    <doi:10.1111/anzs.12301>. The exact one-dimensional clustering comparison
+    follows Wang and Song (2011) <doi:10.32614/RJ-2011-015>. The spectral graph
+    component builds on Shi and Malik (2000) <doi:10.1109/34.868688>, Ng,
+    Jordan and Weiss (2002)
+    <https://papers.nips.cc/paper/2092-on-spectral-clustering-analysis-and-an-algorithm>,
+    and Zelnik-Manor and Perona (2004)
+    <https://papers.nips.cc/paper/2619-self-tuning-spectral-clustering>.
 License: GPL (>= 3)
 URL: https://github.com/karunaredz/clusta
 BugReports: https://github.com/karunaredz/clusta/issues

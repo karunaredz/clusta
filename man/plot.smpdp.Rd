@@ -68,14 +68,12 @@ object you can theme or save.
 }
 }
 \examples{
-\dontrun{
 data(ceramic)
 res <- spectral_mpdp(ceramic[, setdiff(names(ceramic), "class")],
                      h = 2, k_neighbors = 41)
 plot(res, "clusters")
 plot(res, "signal")
 plot(res, "eigengap")
-}
 }
 \seealso{
 \code{\link{spectral_mpdp}}

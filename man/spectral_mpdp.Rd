@@ -50,7 +50,7 @@ fitted distribution. S-MPDP does not claim a global optimum of the original
 multivariate clustering problem.
 }
 \examples{
-\dontrun{
+\donttest{
 data(iris)
 res <- spectral_mpdp(iris[, 1:4], h = 3, k_neighbors = 50)
 table(res$cluster_results$cluster, iris$Species)

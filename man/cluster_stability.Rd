@@ -55,7 +55,7 @@ Each resample is a complete run of both stages, so cost scales with
 \code{B} times the cost of one \code{\link{spectral_mpdp}} call.
 }
 \examples{
-\dontrun{
+\donttest{
 data(ceramic)
 X <- ceramic[, setdiff(names(ceramic), "class")]
 cs <- cluster_stability(X, h = 2, k_neighbors = 41, B = 20, seed = 12345)

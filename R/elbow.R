@@ -22,10 +22,8 @@
 #' @param plot Logical. Draw the diagnostic panel (default TRUE).
 #' @return A data frame (invisibly if plotting) with one row per \code{k}.
 #' @examples
-#' \dontrun{
 #' x <- c(rnorm(80, 0), rnorm(80, 6), rnorm(80, 13))
 #' clusta_elbow(x, k_range = 1:8)
-#' }
 #' @author Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan
 #' @export
 clusta_elbow <- function(data, k_range = 2:8, method = NULL,

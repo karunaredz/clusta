@@ -49,13 +49,12 @@ ARI, NMI, Purity, CH, DB and Dunn are computed in base R. Silhouette uses
 \code{NA}).
 }
 \examples{
-\dontrun{
-res <- spectral_mpdp(iris[, 1:4], h = 3, k_neighbors = 50)
-cluster_metrics(iris[, 1:4], iris$Species, res$cluster_results$cluster)
+set.seed(1)
+pred <- kmeans(iris[, 1:4], centers = 3, nstart = 10)$cluster
+cluster_metrics(iris[, 1:4], iris$Species, pred)
 
 # unlabelled data: the three internal indices are still returned
-cluster_metrics(iris[, 1:4], NULL, res$cluster_results$cluster)
-}
+cluster_metrics(iris[, 1:4], NULL, pred)
 }
 \author{
 Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan

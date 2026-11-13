@@ -778,7 +778,7 @@ print.mpdp <- function(x, ...) { summary(x); invisible(x) }
 #'   and \code{autoplot}.
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(iris)
 #' res <- spectral_mpdp(iris[, 1:4], h = 3, k_neighbors = 50)
 #' table(res$cluster_results$cluster, iris$Species)
