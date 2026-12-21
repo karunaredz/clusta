@@ -1,5 +1,8 @@
 # clusta
 
+[![CRAN status](https://www.r-pkg.org/badges/version/clusta)](https://CRAN.R-project.org/package=clusta)
+[![CRAN downloads](https://cranlogs.r-pkg.org/badges/grand-total/clusta)](https://CRAN.R-project.org/package=clusta)
+
 **Spectral, distribution-aware, and dynamic-programming clustering in R.**
 
 `clusta` provides a family of clustering methods built around dynamic
@@ -13,14 +16,22 @@ shapes, including rings, spirals, and crescents.
 
 ## Install
 
+From CRAN:
+
 ```r
-install.packages("clusta_1.1-0.tar.gz", repos = NULL, type = "source")
+install.packages("clusta")
 ```
 
-The core package requires `fitdistrplus`. We recommend also installing
-`FitVerse`, which `method = "parametric"` uses by default to search 52
-distribution families, and which S-MPDP can use with
-`fit_engine = "fitverse"`:
+The development version from GitHub:
+
+```r
+# install.packages("remotes")
+remotes::install_github("karunaredz/clusta")
+```
+
+We also recommend installing `FitVerse`. The fitted-distribution method
+(`method = "parametric"`) uses it to search 52 distribution families, and
+S-MPDP can use it with `fit_engine = "fitverse"`:
 
 ```r
 install.packages("FitVerse")
@@ -28,6 +39,18 @@ install.packages("FitVerse")
 
 Other optional packages provide extra figures, metrics, comparison methods,
 and the Shiny app.
+
+## What is new in 1.1-0
+
+* The exact dynamic programs now run in compiled C++ code. One million values
+  cluster in well under a second.
+* A sparse engine lets S-MPDP handle large data sets, such as 100,000 rows.
+  It is chosen automatically above 3,000 rows.
+* Observation weights, such as survey design weights, are supported by the
+  WCSS, projection, empirical-variance and sequence methods.
+* The S-MPDP boundary search is many times faster, with the same results.
+
+See `NEWS.md` for the full list.
 
 ## Quick start
 
@@ -42,6 +65,17 @@ res
 summary(res)
 
 cluster_metrics(X, ceramic$class, res$cluster_results$cluster)
+```
+
+For one variable, `clusta()` gives the exact optimal partition. Weights are
+optional:
+
+```r
+income <- state.x77[, "Income"]
+pop    <- state.x77[, "Population"]
+
+fit <- clusta(income, k = 3, method = "wcss", weights = pop)
+fit$boundaries
 ```
 
 Six standard figures are available in base graphics. Matching `ggplot2`
