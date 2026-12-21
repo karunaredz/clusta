@@ -1,8 +1,7 @@
 Package: clusta
 Type: Package
 Title: Spectral, Distribution-Aware and Dynamic-Programming Clustering
-Version: 1.0-1
-Date: 2026-10-28
+Version: 1.1-0
 Authors@R: c(
     person("Karuna G.", "Reddy",
            email = "karuna.reddy@auckland.ac.nz",
@@ -23,7 +22,10 @@ Description: Provides dynamic-programming clustering methods for one or more
     one ordered signal and places cluster boundaries with a distribution-aware
     dynamic program. The package also provides cluster diagnostics, stability
     analysis, evaluation metrics, comparison methods, benchmark datasets, and
-    base or 'ggplot2' figures. The distribution-aware dynamic-programming
+    base or 'ggplot2' figures. Observation weights are supported by the
+    dynamic-programming methods, and a sparse spectral engine handles larger
+    data sets. Distribution fitting uses 'FitVerse' when it is installed and
+    'fitdistrplus' otherwise. The distribution-aware dynamic-programming
     component follows Khan, Khan and Ahsan (2002)
     <doi:10.1177/0008068320020518>, Reddy and Khan (2018)
     <doi:10.1080/03610926.2018.1473609>, and Reddy and Khan (2020)
@@ -40,14 +42,14 @@ BugReports: https://github.com/karunaredz/clusta/issues
 Encoding: UTF-8
 LazyData: true
 Depends: R (>= 4.1.0)
-Imports: stats, graphics, grDevices, utils, fitdistrplus
-Suggests: FitVerse (>= 1.0-2), shiny, bslib, ggplot2, DT, cluster, clue,
-        mclust, dbscan, mlbench, sClust, MASS, testthat (>= 3.0.0), knitr,
-        rmarkdown
+Imports: stats, graphics, grDevices, utils, methods, fitdistrplus, Rcpp
+        (>= 1.0.0), Matrix, RANN, RSpectra
+LinkingTo: Rcpp
+Suggests: FitVerse (>= 1.0-5), shiny, bslib, ggplot2, DT, cluster,
+        clue, mclust, dbscan, mlbench, sClust, MASS, Ckmeans.1d.dp,
+        testthat (>= 3.0.0), knitr, rmarkdown
 VignetteBuilder: knitr
-NeedsCompilation: no
-Author: Karuna G. Reddy [aut, cre],
-  Gabiriele Bulivou [aut],
-  M. G. M. Khan [aut]
+NeedsCompilation: yes
 Maintainer: Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 Config/roxygen2/version: 8.0.0
+RoxygenNote: 8.0.0

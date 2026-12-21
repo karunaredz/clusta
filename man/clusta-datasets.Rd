@@ -12,7 +12,7 @@
 \alias{v_shape}
 \alias{cassini}
 \docType{data}
-\title{Real and toy benchmark datasets used in the S-MPDP paper}
+\title{Real and toy benchmark datasets for S-MPDP}
 \description{
 Data frames bundled for reproducing the clustering benchmarks. Each has numeric
 feature columns and a factor \code{class} of ground-truth labels.
@@ -30,16 +30,16 @@ feature columns and a factor \code{class} of ground-truth labels.
   \item{\code{ceramic}}{Chemical Composition of Ceramic Samples. 88
     observations, 17 oxide-composition features and \code{class} (2 body parts).
     Source: UCI.}
-  \item{\code{smpdp_toy}}{The 8-point, two-crescent toy dataset from the paper's
-    numerical example (columns \code{x1}, \code{x2}, \code{class}).}
+  \item{\code{smpdp_toy}}{The 8-point, two-crescent toy dataset used as a
+    worked example (columns \code{x1}, \code{x2}, \code{class}).}
   \item{\code{image_segmentation}}{Image Segmentation. 2310 observations,
     19 numeric image features and \code{class} (7 balanced image classes).}
   \item{\code{waveform}}{Waveform. 5000 observations, 21 numeric features and
     \code{class} (3 waveform classes).}
-  \item{\code{v_shape}}{The 400-point, two-class V-shape simulated dataset used
-    in the paper (columns \code{x}, \code{y}, \code{class}).}
-  \item{\code{cassini}}{The 2000-point, three-class Cassini simulated dataset
-    used in the paper (columns \code{x}, \code{y}, \code{class}).}
+  \item{\code{v_shape}}{The 400-point, two-class V-shape simulated benchmark
+    dataset (columns \code{x}, \code{y}, \code{class}).}
+  \item{\code{cassini}}{The 2000-point, three-class Cassini simulated benchmark
+    dataset (columns \code{x}, \code{y}, \code{class}).}
 }
 }
 \usage{

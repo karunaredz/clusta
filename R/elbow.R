@@ -3,7 +3,7 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # elbow.R  -  choose k by scanning a range and plotting the diagnostics.
 # Runs clusta() for each k and collects WCSS, BIC, silhouette and the

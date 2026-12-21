@@ -4,7 +4,15 @@
 \alias{spectral_mpdp}
 \title{Spectral Mathematical Programming Dynamic Programming clustering (S-MPDP)}
 \usage{
-spectral_mpdp(data, h = 4, k_neighbors = 15, verbose = FALSE, mutual = TRUE)
+spectral_mpdp(
+  data,
+  h = 4,
+  k_neighbors = 15,
+  verbose = FALSE,
+  mutual = TRUE,
+  engine = c("auto", "dense", "sparse"),
+  fit_engine = c("fitdistrplus", "fitverse")
+)
 }
 \arguments{
 \item{data}{Numeric matrix or data.frame of features (rows = observations,
@@ -19,8 +27,21 @@ Larger values connect more of the graph. Smaller values keep it local.}
 \item{verbose}{Logical. Print Stage 2 progress (default \code{FALSE}).}
 
 \item{mutual}{Logical. Graph rule in Stage 1. \code{TRUE} (default) uses the
-mutual k-NN rule that reproduces the paper's benchmark results. \code{FALSE}
-uses the symmetric/union rule described in the paper's numerical example.}
+mutual k-NN rule, used for the S-MPDP benchmark results. \code{FALSE}
+uses the symmetric/union rule, where either direction is enough.}
+
+\item{engine}{Stage 1 computation. \code{"dense"} forms the full distance
+and affinity matrices and a full eigendecomposition. \code{"sparse"} uses
+a k-d tree neighbour search, a sparse affinity matrix and the leading
+eigenpairs only, which allows much larger data sets. \code{"auto"}
+(default) uses the dense engine up to 3000 rows and the sparse one above.
+Both engines apply the same graph rule and the same Stage 1 steps. With
+the sparse engine the \code{"affinity"} attribute is a sparse matrix and
+\code{"eigenvalues"} holds only the leading part of the spectrum.}
+
+\item{fit_engine}{Engine for the Stage 2 distribution fits, passed to
+\code{\link{mpdp}}. \code{"fitdistrplus"} (default) or
+\code{"fitverse"}.}
 }
 \value{
 An object of class \code{"smpdp"}: a list whose

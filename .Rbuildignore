@@ -9,3 +9,4 @@
 ^Rplots\.pdf$
 ^clusta_demo_output$
 ^inst/app/demo_figures$
+^src/.*\.(o|so|dll)$

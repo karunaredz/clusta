@@ -62,7 +62,9 @@ S3method(plot,    clusta_ranks)
 # also be called directly.
 export(autoplot.smpdp)
 
-# ---- imports ----------------------------------------------------------------
+# ---- compiled code and imports ----------------------------------------------
+useDynLib(clusta, .registration = TRUE)
+importFrom(Rcpp, evalCpp)
 importFrom(stats, prcomp, kmeans, density, dist, predict, sd, var, optim,
            dnorm, pnorm, qnorm, pgamma, setNames, runif, rnorm, cutree,
            hclust, median, reshape, pchisq, pf)

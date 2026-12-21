@@ -14,11 +14,20 @@ shapes, including rings, spirals, and crescents.
 ## Install
 
 ```r
-install.packages("clusta_1.0-1.tar.gz", repos = NULL, type = "source")
+install.packages("clusta_1.1-0.tar.gz", repos = NULL, type = "source")
 ```
 
-The core package requires `fitdistrplus`. Optional packages provide extra
-figures, metrics, comparison methods, and the Shiny app.
+The core package requires `fitdistrplus`. We recommend also installing
+`FitVerse`, which `method = "parametric"` uses by default to search 52
+distribution families, and which S-MPDP can use with
+`fit_engine = "fitverse"`:
+
+```r
+install.packages("FitVerse")
+```
+
+Other optional packages provide extra figures, metrics, comparison methods,
+and the Shiny app.
 
 ## Quick start
 
@@ -89,8 +98,7 @@ when these quantities are available.
 
 The package includes seven real benchmark datasets: `glass`, `breast_cancer`,
 `raisin`, `rice`, `ceramic`, `image_segmentation`, and `waveform`. It also
-includes `v_shape`, `cassini`, and `smpdp_toy`, the worked example used in the
-S-MPDP paper.
+includes `v_shape`, `cassini`, and `smpdp_toy`, a small worked example for S-MPDP.
 
 Generators are provided for two moons, a V-shape, concentric circles, a smiley
 shape, three spirals, and a Cassini shape.

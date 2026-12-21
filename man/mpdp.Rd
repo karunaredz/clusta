@@ -5,7 +5,7 @@
 \alias{summary.mpdp}
 \title{Univariate distribution-aware dynamic-programming clustering (MP-DP)}
 \usage{
-mpdp(data, h, verbose = FALSE)
+mpdp(data, h, verbose = FALSE, fit_engine = c("fitdistrplus", "fitverse"))
 
 \method{print}{mpdp}(x, ...)
 
@@ -20,6 +20,15 @@ Stage 1). Values should be non-negative for the positive-support families.}
 \item{verbose}{Logical; print a progress note and the boundary summary
 (default \code{FALSE}).}
 
+\item{fit_engine}{Engine for the Stage 2 distribution fits.
+\code{"fitdistrplus"} (default) reproduces the results of earlier versions.
+\code{"fitverse"} fits the eight standard families (Pareto, Weibull, gamma,
+exponential, uniform, normal, log-normal, Cauchy) with \pkg{FitVerse}, which
+must be installed. The two triangular families are fitted by \pkg{clusta}
+under both engines, because \pkg{FitVerse} defines its right triangular
+family with the mode at the minimum. The candidate set and the selection rule
+are the same for both engines.}
+
 \item{x}{An object of class \code{"mpdp"}.}
 
 \item{object}{An object of class \code{"mpdp"}.}
@@ -30,8 +39,11 @@ Stage 1). Values should be non-negative for the positive-support families.}
 A list of class \code{"mpdp"} with, among others: \code{distr} (chosen
 distribution), \code{OSB} (optimum cluster boundaries on the data scale),
 \code{cluster_membership} (integer label per observation), \code{Wh},
-\code{Vh}, \code{WhSh} per cluster, and \code{fit_percent} (the Akaike weight
-of the winning distribution).
+\code{Vh}, \code{WhSh} per cluster, \code{fit_percent} (the Akaike weight
+of the winning distribution), \code{akaike_weights} (one per candidate
+family) and \code{all_aic} (the AIC of each candidate on the internal scale
+\code{data / maxval}; \code{Inf} when a family could not be fitted), and
+\code{fit_engine}.
 }
 \description{
 \code{mpdp()} clusters a single numeric variable by the Mathematical

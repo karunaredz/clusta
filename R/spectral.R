@@ -3,7 +3,7 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # spectral.R
 # The Spectral Mathematical Programming Dynamic Programming (S-MPDP) clustering
@@ -60,12 +60,12 @@ qpareto <- function(p, shape, scale) {
 # Stage 2, part A: fit the candidate distributions and keep the best by AIC.
 #
 # `x` is the (already 0-1 scaled) 1-D signal. Ten families are tried, exactly
-# as in the paper: pareto, triangle, rtriangle, weibull, gamma, exp, unif,
+# in the S-MPDP method: pareto, triangle, rtriangle, weibull, gamma, exp, unif,
 # norm, lnorm, cauchy. Each family that fails to fit is skipped (its AIC stays
 # Inf), and the family with the smallest AIC wins. Akaike weights give a simple
 # "fit confidence" for the winner.
 # -----------------------------------------------------------------------------
-.mpdp_get_dist <- function(x) {
+.mpdp_get_dist <- function(x, fit_engine = "fitdistrplus") {
 
   # Silence any console chatter from fitdistrplus. When a candidate
   # distribution fails to fit, fitdistrplus can print its caught optim/Hessian
@@ -99,9 +99,47 @@ qpareto <- function(p, shape, scale) {
     out
   }
 
+  # Optional FitVerse fits for the eight standard families. The two triangular
+  # families keep clusta's own fits below: FitVerse's right triangular family
+  # has its mode at the minimum, whereas S-MPDP uses the mode at the maximum.
+  # Positive-only families are offered only for strictly positive data, as in
+  # the fitdistrplus path.
+  fv_fits <- NULL
+  if (identical(fit_engine, "fitverse")) {
+    fv_map <- c(pareto = "pareto", weibull = "weibull", gamma = "gamma",
+                exp = "exponential", unif = "uniform", norm = "normal",
+                lnorm = "lognormal", cauchy = "cauchy")
+    use <- if (all(x > 0)) names(fv_map) else c("unif", "norm", "cauchy")
+    fv <- tryCatch(suppressWarnings(suppressMessages(
+      FitVerse::fitverse(x, dists = unname(fv_map[use]), method = "MLE",
+                         criterion = "AIC", plot = FALSE,
+                         interactive = FALSE, verbose = FALSE))),
+      error = function(e) NULL)
+    if (!is.null(fv)) {
+      af <- FitVerse::all_fits(fv)
+      fv_fits <- lapply(stats::setNames(use, use), function(dn) {
+        f <- af[[paste0(fv_map[[dn]], "_MLE")]]
+        if (is.null(f) || !isTRUE(f$converged) || !is.finite(f$loglik)) NULL
+        else f
+      })
+    }
+  }
+
   for (i in seq_along(distr)) {
     dn  <- distr[i]
     fit <- NULL
+
+    if (identical(fit_engine, "fitverse") && !dn %in% c("triangle", "rtriangle")) {
+      f <- fv_fits[[dn]]
+      if (!is.null(f)) {
+        k <- length(f$params)
+        params[[i]] <- f$params
+        loglik[i]   <- f$loglik
+        aic[i]      <- 2 * k - 2 * loglik[i]
+        bic[i]      <- log(length(x)) * k - 2 * loglik[i]
+      }
+      next
+    }
 
     if (dn == "pareto") {
       # Pareto only makes sense for strictly positive data
@@ -337,31 +375,52 @@ qpareto <- function(p, shape, scale) {
       0.25 * exp(2 * mu + 2 * sigma^2) * A * B - 0.25 * exp(2 * mu + sigma^2) * (C^2)
     },
 
-    "cauchy" = {
-      mu <- params["location"]; sig <- params["scale"]
-      xh1 <- d - y + initval
-      wh <- (1 / pi) * (atan((xh1 + y - mu) / sig) - atan((xh1 - mu) / sig))
-      tryCatch({
-        muh <- (1 / (2 * (atan((xh1 + y - mu) / sig) - atan((xh1 - mu) / sig)))) *
-          (sig * log((xh1 + y - mu)^2 + sig^2) + 2 * mu * atan((xh1 + y - mu) / sig) -
-             sig * log((xh1 - mu)^2 + sig^2) - 2 * mu * atan((xh1 - mu) / sig))
-        sig2h <- (1 / (atan((xh1 + y - mu) / sig) - atan((xh1 - mu) / sig))) *
-          (mu * sig * log((xh1 + y - mu)^2 + sig^2) +
-             (mu^2 - sig^2) * atan((xh1 + y - mu) / sig) + sig * (xh1 + y) -
-             mu * sig * log((xh1 - mu)^2 + sig^2) -
-             (mu^2 - sig^2) * atan((xh1 - mu) / sig) - sig * xh1) - muh^2
-        ((1 / (pi^2)) * (atan((xh1 + y - mu) / sig) - atan((xh1 - mu) / sig))) * sig2h
-      }, error = function(e) NA)
-    },
+    "cauchy" = vapply(y, function(y) {
+      location <- unname(params["location"])
+      scale <- unname(params["scale"])
+      upper <- (d + initval - location) / scale
+      width <- y / scale
+      lower <- upper - width
+      midpoint <- upper - width / 2
+
+      if (width == 0) {
+        0
+      } else if (width <= 0.01 * max(1, abs(midpoint))) {
+        # For narrow intervals the closed-form second moment subtracts
+        # nearly equal terms. Integrate centred moments on [-1, 1] using
+        # five-point Gauss-Legendre quadrature, where the density is smooth.
+        nodes <- c(-0.906179845938664, -0.538469310105683, 0,
+                    0.538469310105683,  0.906179845938664)
+        weights <- c(0.236926885056189, 0.478628670499366, 0.568888888888889,
+                     0.478628670499366, 0.236926885056189)
+        half_width <- width / 2
+        density_weights <- weights * stats::dcauchy(midpoint + half_width * nodes)
+        mass <- half_width * sum(density_weights)
+        # Normalise before taking the variance to avoid squaring small masses.
+        probability <- density_weights / sum(density_weights)
+        variance <- sum(probability * (nodes - sum(probability * nodes))^2)
+        (mass * (y / 2) * sqrt(variance))^2
+      } else {
+        # Moments of the standard Cauchy on [lower, upper]. Working in
+        # standardised coordinates makes the determinant independent of location.
+        angle <- atan2(width, 1 + lower * upper)
+        log_ratio <- log1p(upper^2) - log1p(lower^2)
+        # W^2 Var(Z | interval) = M0 * M2 - M1^2.
+        (scale / pi)^2 * (angle * (width - angle) - (log_ratio / 2)^2)
+      }
+    }, numeric(1)),
 
     {  # default: distribution not implemented
       warning(sprintf("Distribution '%s' not implemented in the DP objective", distr))
-      NA
+      rep(NA_real_, length(y))
     }
   )
 
-  if (is.na(calc) || is.nan(calc) || calc < 0) return(-1)
-  sqrt(calc)                                  # Wh * sigma_h
+  # one value per width; -1 marks an invalid segment
+  out <- rep(-1, length(y))
+  ok  <- !is.na(calc) & calc >= 0
+  out[ok] <- sqrt(calc[ok])                   # Wh * sigma_h
+  out
 }
 
 
@@ -386,39 +445,57 @@ qpareto <- function(p, shape, scale) {
     ret <- .mpdp_data_root(d, y, env)
     miny <- y
   } else {
-    vals <- numeric(maxYk - minYk); ys <- numeric(maxYk - minYk)
-    for (i in seq(minYk, maxYk - 1)) {
-      y <- i * incf
-      root <- .mpdp_data_root(d, y, env)
-      if (root != -1) {
-        col <- as.integer(n - i)
-        mem <- env$minkf2[k, col + 1]
-        if (mem == -9999) {
-          if (isFirstRun) {
-            rec <- .mpdp_data_optim(k - 1, col, incf, 0, col, TRUE, env)
-          } else {
-            ylims <- env$ylimits[k]; fctz <- env$factor * env$z
-            rec <- .mpdp_data_optim(k - 1, col, incf,
-                                    ylims - fctz, ylims + fctz, FALSE, env)
-          }
-        } else {
-          rec <- mem
-        }
-        vals[i - minYk + 1] <- root + rec
-        ys[i - minYk + 1]   <- y
+    idx   <- seq(minYk, maxYk - 1)
+    ys    <- idx * incf
+    roots <- .mpdp_data_root(d, ys, env)        # all widths at once
+    cols  <- as.integer(n - idx)
+    valid <- roots != -1 & cols >= 0L
+
+    # Fill the memo for every remaining width that is still missing. Each
+    # entry depends only on (k - 1, col), so the order does not matter.
+    vcols <- cols[valid]
+    need  <- vcols[env$minkf2[k, vcols + 1L] == -9999]
+    distr <- as.character(env$obj[["distr"]])
+    if (k == 2L && length(need) && !distr %in% c("triangle", "cauchy")) {
+      # Stage k - 1 = 1 is a single segment: its value is the root at
+      # d = y = col * incf, so all missing entries are filled in one call.
+      dd <- need * incf
+      .memo_set(env, "minkf2", 2L, need + 1L, .mpdp_data_root(dd, dd, env))
+      .memo_set(env, "dk2", 2L, need + 1L, dd)
+      need <- integer(0)
+    }
+    for (col in need) {
+      if (isFirstRun) {
+        .mpdp_data_optim(k - 1, col, incf, 0, col, TRUE, env)
       } else {
-        vals[i - minYk + 1] <- Inf
-        ys[i - minYk + 1]   <- y
+        ylims <- env$ylimits[k]; fctz <- env$factor * env$z
+        .mpdp_data_optim(k - 1, col, incf, ylims - fctz, ylims + fctz,
+                         FALSE, env)
       }
     }
+
+    vals <- rep(Inf, length(idx))
+    vals[valid] <- roots[valid] + env$minkf2[k, vcols + 1L]
     j <- which.min(vals)
     ret  <- vals[j]
     miny <- ys[j]
   }
 
-  env$minkf2[k + 1, n + 1] <- ret
-  env$dk2[k + 1, n + 1]    <- miny
+  .memo_set(env, "minkf2", k + 1, n + 1, ret)
+  .memo_set(env, "dk2", k + 1, n + 1, miny)
   ret
+}
+
+# Write into a memo matrix held in an environment without copying it.
+# Writing through env$m[i, j] <- v inside a function copies the whole matrix
+# on every call; taking the matrix out of the environment first lets R
+# modify it in place.
+.memo_set <- function(env, name, i, j, value) {
+  m <- env[[name]]
+  env[[name]] <- NULL
+  m[i, j] <- value
+  env[[name]] <- m
+  invisible(NULL)
 }
 
 
@@ -464,19 +541,34 @@ qpareto <- function(p, shape, scale) {
 #' @param h Integer number of clusters.
 #' @param verbose Logical. Print a progress note and the boundary summary
 #'   (default \code{FALSE}).
+#' @param fit_engine Engine for the Stage 2 distribution fits.
+#'   \code{"fitdistrplus"} (default) reproduces the results of earlier versions.
+#'   \code{"fitverse"} fits the eight standard families (Pareto, Weibull,
+#'   gamma, exponential, uniform, normal, log-normal, Cauchy) with
+#'   \pkg{FitVerse}, which must be installed. The two triangular families are
+#'   fitted by \pkg{clusta} under both engines, because \pkg{FitVerse}
+#'   defines its right triangular family with the mode at the minimum.
+#'   The candidate set and the selection rule are the same for both engines.
 #'
 #' @return A list of class \code{"mpdp"} with, among others: \code{distr} (the
 #'   chosen distribution), \code{OSB} (optimum cluster boundaries on the data
 #'   scale), \code{cluster_membership} (integer label per observation),
-#'   \code{Wh}, \code{Vh}, \code{WhSh} per cluster, and \code{fit_percent} (the
-#'   Akaike weight of the winning distribution).
+#'   \code{Wh}, \code{Vh}, \code{WhSh} per cluster, \code{fit_percent} (the
+#'   Akaike weight of the winning distribution), \code{akaike_weights} (one
+#'   per candidate family) and \code{all_aic} (the AIC of each candidate on the
+#'   internal scale \code{data / maxval}; \code{Inf} when a family could not
+#'   be fitted), and \code{fit_engine}.
 #'
 #' @seealso \code{\link{spectral_mpdp}}
 #' @author Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan
 #' @export
-mpdp <- function(data, h, verbose = FALSE) {
+mpdp <- function(data, h, verbose = FALSE,
+                 fit_engine = c("fitdistrplus", "fitverse")) {
 
   stopifnot(!missing(data), !missing(h))
+  fit_engine <- match.arg(fit_engine)
+  if (fit_engine == "fitverse" && !requireNamespace("FitVerse", quietly = TRUE))
+    stop('fit_engine = "fitverse" needs the FitVerse package', call. = FALSE)
   data <- as.numeric(data)
 
   env <- new.env(parent = emptyenv())
@@ -490,7 +582,7 @@ mpdp <- function(data, h, verbose = FALSE) {
   env$finval  <- max(scaled)
   env$dist    <- env$finval - env$initval
 
-  env$obj <- .mpdp_get_dist(scaled)
+  env$obj <- .mpdp_get_dist(scaled, fit_engine = fit_engine)
 
   # DP grid controls (kept identical to the original research code so results
   # reproduce exactly): coarse grid step 1e-3, fine grid step 1e-5.
@@ -562,7 +654,9 @@ mpdp <- function(data, h, verbose = FALSE) {
     OSB = OSB, Wh = env$output$Wh, Vh = env$output$Vh, WhSh = env$output$WhSh,
     N = cluster_N, cluster_membership = cluster_ids,
     WhTot = env$WhTot, VhTot = env$VhTot, WhShTot = env$deno,
-    fit_percent = env$obj$fit_percent, akaike_weights = env$obj$akaike_weights
+    fit_percent = env$obj$fit_percent, akaike_weights = env$obj$akaike_weights,
+    all_aic = env$obj$all_aic,
+    fit_engine = fit_engine
   )
   class(out) <- "mpdp"
   if (verbose) print(summary(out))
@@ -639,20 +733,18 @@ print.mpdp <- function(x, ...) { summary(x); invisible(x) }
   # Step 3: Build a k-NN graph with locally scaled Gaussian affinities. Edges below 0.1
   # are pruned to keep the graph clean. With mutual = TRUE an edge (i, j) needs
   # BOTH i in N_k(j) AND j in N_k(i) (the "mutual" rule used to produce the
-  # paper's benchmark results). With mutual = FALSE either direction suffices
-  # (the symmetric/union rule described in the paper's numerical example).
-  knn_sets <- lapply(seq_len(n), function(i) order(dist_sq[i, ])[2:(k_neighbors + 1)])
+  # S-MPDP benchmark results). With mutual = FALSE either direction suffices
+  # (the symmetric/union rule).
+  # K[i, j] is TRUE when j is among the k nearest neighbours of i. The graph
+  # rule is then a single elementwise operation on K and its transpose.
+  K <- matrix(FALSE, n, n)
+  for (i in seq_len(n)) K[i, order(dist_sq[i, ])[2:(k_neighbors + 1)]] <- TRUE
+  connect <- if (mutual) K & t(K) else K | t(K)
+  diag(connect) <- FALSE
+  val <- exp(-dist_sq / outer(sigmas, sigmas))
+  keep <- connect & is.finite(val) & val >= 0.1
   adj <- matrix(0, n, n)
-  for (i in seq_len(n - 1)) {
-    cand    <- (i + 1):n
-    i_has_j <- cand %in% knn_sets[[i]]
-    j_has_i <- vapply(cand, function(j) i %in% knn_sets[[j]], logical(1))
-    connect <- if (mutual) i_has_j & j_has_i else i_has_j | j_has_i
-    for (j in cand[connect]) {
-      val <- exp(-dist_sq[i, j] / (sigmas[i] * sigmas[j]))
-      if (!is.na(val) && is.finite(val) && val >= 0.1) { adj[i, j] <- val; adj[j, i] <- val }
-    }
-  }
+  adj[keep] <- val[keep]
 
   # Step 3b: connectivity audit of the graph we just built.
   #
@@ -720,6 +812,104 @@ print.mpdp <- function(x, ...) { summary(x); invisible(x) }
 
 
 # -----------------------------------------------------------------------------
+# Stage 1 on a sparse graph, for larger data sets.
+#
+# The neighbour search uses a k-d tree (RANN), the affinity is held as a sparse
+# matrix, and only the leading eigenpairs are computed (RSpectra). The graph
+# rule, local scales, pruning threshold, eigenvector ordering by absolute
+# eigenvalue, cumulative weights, row normalisation and PCA step are the same
+# as in the dense path. A common factor in the cumulative weights cancels in
+# the row normalisation, so the sum over the full spectrum is not needed.
+# -----------------------------------------------------------------------------
+.spectral_unfold_sparse <- function(data_mat, h, k_neighbors, mutual = TRUE,
+                                    n_eigen = NULL) {
+  n <- nrow(data_mat)
+  kk <- k_neighbors + 1L
+  nn <- RANN::nn2(data_mat, k = kk)
+  idx <- nn$nn.idx; dst <- nn$nn.dists
+  # Order each row by (distance, index) and drop the first entry, as the dense
+  # path does with order() on a full distance row.
+  for (i in seq_len(n)) {
+    o <- order(dst[i, ], idx[i, ])
+    idx[i, ] <- idx[i, o]; dst[i, ] <- dst[i, o]
+  }
+  sigmas <- dst[, kk]
+  sigmas[sigmas == 0 | is.na(sigmas)] <- 1e-10
+  from <- rep(seq_len(n), each = k_neighbors)
+  to   <- as.vector(t(idx[, -1L, drop = FALSE]))
+  ok   <- from != to
+  from <- from[ok]; to <- to[ok]
+  a <- pmin(from, to); b <- pmax(from, to)
+  key <- (a - 1) * n + b
+  cnt <- table(key)
+  ukey <- as.numeric(names(cnt))
+  sel <- if (mutual) cnt == 2L else cnt >= 1L
+  ukey <- ukey[sel]
+  ia <- as.integer((ukey - 1) %/% n + 1); ib <- as.integer((ukey - 1) %% n + 1)
+  d2 <- rowSums((data_mat[ia, , drop = FALSE] - data_mat[ib, , drop = FALSE])^2)
+  val <- exp(-d2 / (sigmas[ia] * sigmas[ib]))
+  keep <- is.finite(val) & val >= 0.1
+  ia <- ia[keep]; ib <- ib[keep]; val <- val[keep]
+  adj <- Matrix::sparseMatrix(i = c(ia, ib), j = c(ib, ia), x = c(val, val),
+                              dims = c(n, n))
+
+  deg <- Matrix::rowSums(adj)
+  n_iso  <- sum(deg == 0)
+  n_comp <- components_cpp(n, ia, ib)
+
+  d_inv_sqrt <- 1 / sqrt(deg)
+  d_inv_sqrt[!is.finite(d_inv_sqrt)] <- 0
+  Dm <- Matrix::Diagonal(x = d_inv_sqrt)
+  L_sym <- methods::as(Dm %*% adj %*% Dm, "generalMatrix")
+
+  h_eff <- min(h, n - 2L)
+  nev <- min(n - 2L, max(h_eff + 1L, if (is.null(n_eigen)) 11L else n_eigen))
+  eg <- RSpectra::eigs_sym(L_sym, k = nev, which = "LM",
+                           opts = list(maxitr = 5000L, tol = 1e-10))
+  ord <- order(abs(eg$values), decreasing = TRUE)
+  values  <- eg$values[ord]
+  vectors <- eg$vectors[, ord, drop = FALSE]
+  U <- vectors[, seq_len(h_eff), drop = FALSE]
+
+  cvs_w <- cumsum(abs(values))[seq_len(h_eff)]
+  cvs_w <- cvs_w / max(cvs_w[h_eff], 1e-10)
+  U_scaled <- U %*% diag(cvs_w, nrow = h_eff)
+  rn <- sqrt(rowSums(U_scaled^2)); rn[rn == 0 | is.na(rn)] <- 1e-10
+  Y  <- U_scaled / rn
+
+  signal <- if (h_eff > 1) stats::prcomp(Y, center = TRUE, scale. = FALSE)$x[, 1]
+            else Y[, 1]
+  rng  <- range(signal, na.rm = TRUE)
+  span <- rng[2] - rng[1]; if (span == 0) span <- 1e-10
+  signal_scaled <- (signal - rng[1]) / span * 100
+
+  list(signal = signal_scaled, h_eff = h_eff,
+       affinity = adj, eigenvalues = values,
+       n_components = n_comp, n_isolated = n_iso,
+       df = data.frame(Original_Idx = seq_len(n),
+                       Signal_Value = round(signal_scaled, 1),
+                       Rank = rank(signal_scaled)))
+}
+
+# Choose the Stage 1 engine. "auto" keeps the dense computation for moderate
+# sizes, so results for small and medium data are unchanged from earlier
+# versions, and switches to the sparse one above 3000 rows.
+.resolve_engine <- function(engine, n) {
+  engine <- match.arg(engine, c("auto", "dense", "sparse"))
+  if (engine == "auto") engine <- if (n > 3000L) "sparse" else "dense"
+  if (engine == "sparse" && n < 4L) engine <- "dense"
+  engine
+}
+
+.unfold <- function(data_mat, h, k_neighbors, mutual = TRUE, engine = "auto",
+                    n_eigen = NULL) {
+  if (.resolve_engine(engine, nrow(data_mat)) == "sparse")
+    .spectral_unfold_sparse(data_mat, h, k_neighbors, mutual, n_eigen = n_eigen)
+  else .spectral_unfold(data_mat, h, k_neighbors, mutual)
+}
+
+
+# -----------------------------------------------------------------------------
 # Per-point assignment confidence.
 #
 # Every observation sits somewhere on the 1-D signal. Its distance to the
@@ -761,9 +951,20 @@ print.mpdp <- function(x, ...) { summary(x); invisible(x) }
 #'   mutual k-NN graph in Stage 1 (default 15). This is the main tuning setting.
 #'   Larger values connect more of the graph. Smaller values keep it local.
 #' @param verbose Logical. Print Stage 2 progress (default \code{FALSE}).
+#' @param engine Stage 1 computation. \code{"dense"} forms the full distance
+#'   and affinity matrices and a full eigendecomposition. \code{"sparse"} uses
+#'   a k-d tree neighbour search, a sparse affinity matrix and the leading
+#'   eigenpairs only, which allows much larger data sets. \code{"auto"}
+#'   (default) uses the dense engine up to 3000 rows and the sparse one above.
+#'   Both engines apply the same graph rule and the same Stage 1 steps. With
+#'   the sparse engine the \code{"affinity"} attribute is a sparse matrix and
+#'   \code{"eigenvalues"} holds only the leading part of the spectrum.
+#' @param fit_engine Engine for the Stage 2 distribution fits, passed to
+#'   \code{\link{mpdp}}. \code{"fitdistrplus"} (default) or
+#'   \code{"fitverse"}.
 #' @param mutual Logical. Graph rule in Stage 1. \code{TRUE} (default) uses the
-#'   mutual k-NN rule that reproduces the paper's benchmark results. \code{FALSE}
-#'   uses the symmetric/union rule described in the paper's numerical example.
+#'   mutual k-NN rule, used for the S-MPDP benchmark results. \code{FALSE}
+#'   uses the symmetric/union rule, where either direction is enough.
 #'
 #' @return An object of class \code{"smpdp"}: a list whose
 #'   \code{cluster_results} element is a data frame with the original data
@@ -791,7 +992,9 @@ print.mpdp <- function(x, ...) { summary(x); invisible(x) }
 #' @author Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan
 #' @export
 spectral_mpdp <- function(data, h = 4, k_neighbors = 15, verbose = FALSE,
-                          mutual = TRUE) {
+                          mutual = TRUE, engine = c("auto", "dense", "sparse"),
+                          fit_engine = c("fitdistrplus", "fitverse")) {
+  fit_engine <- match.arg(fit_engine)
 
   data_mat <- as.matrix(data)
   if (any(is.na(data_mat)))
@@ -799,8 +1002,10 @@ spectral_mpdp <- function(data, h = 4, k_neighbors = 15, verbose = FALSE,
   if (k_neighbors >= nrow(data_mat))
     stop("'k_neighbors' must be smaller than the number of observations")
 
+  engine <- .resolve_engine(engine[1L], nrow(data_mat))
+
   # Stage 1: spectral unfolding to a 1-D signal
-  uf <- .spectral_unfold(data_mat, h, k_neighbors, mutual = mutual)
+  uf <- .unfold(data_mat, h, k_neighbors, mutual = mutual, engine = engine)
 
   # Warn when the graph has fragmented. The DP can still return a result, but
   # the signal may not represent the intended structure.
@@ -820,7 +1025,8 @@ spectral_mpdp <- function(data, h = 4, k_neighbors = 15, verbose = FALSE,
                     uf$n_components, h, k_neighbors), call. = FALSE)
 
   # Stage 2: distribution-aware DP on the 1-D signal
-  fit <- mpdp(uf$signal, h = uf$h_eff, verbose = verbose)
+  fit <- mpdp(uf$signal, h = uf$h_eff, verbose = verbose,
+              fit_engine = fit_engine)
 
   # internal cut points on the 1-D signal (OSB ends at the upper edge)
   cuts <- if (length(fit$OSB) > 1L) fit$OSB[seq_len(length(fit$OSB) - 1L)] else numeric(0)
@@ -838,10 +1044,12 @@ spectral_mpdp <- function(data, h = 4, k_neighbors = 15, verbose = FALSE,
   attr(out, "eigenvalues") <- uf$eigenvalues
   attr(out, "boundaries")  <- cuts
   attr(out, "settings")    <- list(h = h, h_eff = uf$h_eff,
+                                   h_occupied = sum(fit$N > 0L),
                                    k_neighbors = k_neighbors, mutual = mutual,
                                    n = nrow(data_mat), p = ncol(data_mat),
                                    n_components = uf$n_components,
-                                   n_isolated = uf$n_isolated)
+                                   n_isolated = uf$n_isolated,
+                                   engine = engine, fit_engine = fit_engine)
   class(out) <- "smpdp"
   out
 }
@@ -857,20 +1065,16 @@ print.smpdp <- function(x, ...) {
   cat(sprintf("Stage 2 distribution: %s (Akaike weight %.2f%%)\n",
               m$distr, m$fit_percent))
   cat(sprintf("Cluster sizes: %s\n", paste(as.integer(table(cr$cluster)), collapse = ", ")))
+  cat(sprintf("Groups: %d requested, %d occupied\n", st$h, sum(m$N > 0L)))
   cat(sprintf("Boundaries on the 1-D signal: %s\n",
               paste(round(attr(x, "boundaries"), 2), collapse = ", ")))
   cat(sprintf("Mean assignment confidence: %.3f\n", mean(cr$confidence)))
   # graph health: a fragmented Stage 1 graph is the main way this method goes
   # quietly wrong, so it is reported every time rather than only on warning
   if (!is.null(st$n_components)) {
-    msg <- if (st$n_isolated > 0L)
-      sprintf("%d component(s), %d isolated point(s)  <- check for a degenerate split",
-              st$n_components, st$n_isolated)
-    else if (st$n_components > st$h)
-      sprintf("%d component(s) for %d cluster(s)  <- more components than clusters",
-              st$n_components, st$h)
-    else sprintf("%d component(s), fully connected within clusters", st$n_components)
-    cat("Stage 1 graph: ", msg, "\n", sep = "")
+    cat(sprintf("Stage 1 graph: %d %s, %d %s\n",
+                st$n_components, if (st$n_components == 1L) "component" else "components",
+                st$n_isolated, if (st$n_isolated == 1L) "isolated row" else "isolated rows"))
   }
   invisible(x)
 }
@@ -905,9 +1109,11 @@ summary.smpdp <- function(object, ...) {
 # Adapter so clusta(method = "spectral") returns a standard "clusta"
 # object (labels + the 1-D score + boundaries + chosen distribution).
 # -----------------------------------------------------------------------------
-.fit_spectral <- function(X, k, k_neighbors = 15) {
+.fit_spectral <- function(X, k, k_neighbors = 15, engine = "auto",
+                          fit_engine = "fitdistrplus") {
   if (k < 2L) stop('method = "spectral" needs k >= 2')
-  res <- spectral_mpdp(X, h = k, k_neighbors = k_neighbors)
+  res <- spectral_mpdp(X, h = k, k_neighbors = k_neighbors, engine = engine,
+                       fit_engine = fit_engine)
   m   <- attr(res, "mpdp")
   list(cluster = res$cluster_results$cluster,
        scores = attr(res, "signal"), axis_label = "spectral 1-D signal",

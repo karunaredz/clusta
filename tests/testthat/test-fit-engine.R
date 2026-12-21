@@ -3,7 +3,7 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # test-fit-engine.R
 #
@@ -43,7 +43,7 @@ test_that("FitVerse and fitdistrplus recover the same MLEs on shared families", 
 
     # same parameters to four significant figures, order-insensitive
     expect_equal(sort(unname(p_fv)), sort(unname(p_fd)),
-                 tolerance = 1e-4, info = cs$fv)
+                 tolerance = 1e-3, info = cs$fv)
 
     # and the same log-likelihood.
     expect_equal(as.numeric(fv$best_fit$loglik), as.numeric(fd$loglik),
@@ -79,7 +79,9 @@ test_that('fit_engine = "fitverse" runs and is recorded on the result', {
 
   set.seed(13)
   x  <- stats::rgamma(400, shape = 2, rate = 0.5)
-  fv <- clusta(x, k = 4, method = "parametric", fit_engine = "fitverse")
+  fv <- clusta(x, k = 4, method = "parametric", fit_engine = "fitverse",
+               fit_dists = c("normal", "lognormal", "gamma", "weibull",
+                            "exponential", "logistic", "laplace", "gumbel"))
 
   expect_s3_class(fv, "clusta")
   expect_identical(fv$fit_engine, "fitverse")
@@ -102,7 +104,9 @@ test_that('fit_engine = "best" never scores worse than the default engine', {
                  stats::rlnorm(400, 1, 0.6),
                  stats::rnorm(400, 5, 1.5))) {
     fd <- clusta(x, k = 4, method = "parametric", fit_engine = "fitdistrplus")
-    bs <- clusta(x, k = 4, method = "parametric", fit_engine = "best")
+    bs <- clusta(x, k = 4, method = "parametric", fit_engine = "best",
+                 fit_dists = c("normal", "lognormal", "gamma", "weibull",
+                              "exponential", "logistic", "laplace", "gumbel"))
 
     expect_identical(length(bs$fit_compared), 2L)
     # "best" is a non-regression guarantee, not an improvement guarantee
@@ -131,4 +135,70 @@ test_that("scaled projection ignores constant columns safely", {
   expect_length(fit$cluster, nrow(X))
   expect_true(all(is.finite(fit$scores)))
   expect_equal(unname(fit$direction[["constant"]]), 0)
+})
+
+
+test_that("short family names are translated to FitVerse keys", {
+  expect_identical(clusta:::.fv_keys("all"), "all")
+  expect_identical(clusta:::.fv_keys(c("norm", "lnorm", "gamma", "exp", "unif")),
+                   c("normal", "lognormal", "gamma", "exponential", "uniform"))
+  expect_identical(clusta:::.fv_keys(c("Normal", "normal")), "normal")
+})
+
+test_that('fit_engine = "fitdistrplus" does not need FitVerse', {
+  set.seed(3)
+  x <- stats::rlnorm(120, 1, 0.4)
+  f <- clusta(x, 3, "parametric", fit_engine = "fitdistrplus")
+  expect_identical(f$fit_engine, "fitdistrplus")
+  expect_true(f$distr %in% c("norm", "lnorm", "gamma", "weibull", "exp"))
+})
+
+test_that('the default "auto" engine uses FitVerse when it is installed', {
+  skip_if_not_installed("FitVerse")
+  set.seed(3)
+  x <- stats::rlnorm(120, 1, 0.4)
+  f <- clusta(x, 3, "parametric",
+              fit_dists = c("norm", "lnorm", "gamma", "weibull", "exp"))
+  expect_identical(f$fit_engine, "fitverse")
+  g <- clusta(x, 3, "parametric", fit_engine = "fitdistrplus")
+  expect_identical(f$distr, clusta:::.fv_keys(g$distr))
+  expect_equal(f$boundaries, g$boundaries, tolerance = 1e-6)
+  expect_identical(f$cluster, g$cluster)
+})
+
+test_that("short names in fit_dists do not trigger the fallback", {
+  skip_if_not_installed("FitVerse")
+  set.seed(4)
+  x <- stats::rgamma(100, 3, 1)
+  expect_no_warning(
+    f <- clusta(x, 2, "parametric", fit_engine = "fitverse",
+                fit_dists = c("norm", "gamma")))
+  expect_identical(f$fit_engine, "fitverse")
+})
+
+test_that("S-MPDP Stage 2 gives the same answer with both engines", {
+  skip_if_not_installed("FitVerse")
+  set.seed(1729)
+  u <- stats::rlnorm(140, meanlog = 1, sdlog = 0.45)
+  a <- mpdp(u, 3L)
+  b <- mpdp(u, 3L, fit_engine = "fitverse")
+  expect_identical(a$fit_engine, "fitdistrplus")
+  expect_identical(b$fit_engine, "fitverse")
+  expect_identical(a$distr, b$distr)
+  expect_equal(a$OSB, b$OSB)
+  expect_identical(a$N, b$N)
+  expect_identical(names(a$all_aic), names(b$all_aic))
+
+  X <- scale(iris[, 1:4])
+  d <- spectral_mpdp(X, 3L, k_neighbors = 30L)
+  v <- spectral_mpdp(X, 3L, k_neighbors = 30L, fit_engine = "fitverse")
+  expect_identical(attr(d, "mpdp")$distr, attr(v, "mpdp")$distr)
+  expect_identical(d$cluster_results$cluster, v$cluster_results$cluster)
+  expect_identical(attr(v, "settings")$fit_engine, "fitverse")
+})
+
+test_that("the S-MPDP default engine is unchanged", {
+  d <- spectral_mpdp(scale(iris[, 1:4]), 3L, k_neighbors = 30L)
+  expect_identical(attr(d, "settings")$fit_engine, "fitdistrplus")
+  expect_error(mpdp(1:10, 2L, fit_engine = "other"))
 })

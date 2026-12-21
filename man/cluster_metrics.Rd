@@ -34,7 +34,7 @@ A named numeric vector: \code{ARI}, \code{NMI}, \code{Silhouette},
 }
 \description{
 Computes eight standard scores in one call. The five external metrics
-reported in the paper compare the partition to known classes: Adjusted Rand
+compare the partition to known classes: Adjusted Rand
 Index (ARI), Normalised Mutual Information (NMI), Purity and label-matched
 Accuracy, plus the average Silhouette width. Three internal indices score
 the partition from the feature space alone and so are still returned when no

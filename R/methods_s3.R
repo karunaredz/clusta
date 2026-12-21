@@ -3,7 +3,7 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # methods_s3.R  -  display and accessor methods for the "clusta" class,
 # styled after stats::kmeans so results look familiar to R users.
@@ -12,8 +12,8 @@
 #' @export
 print.clusta <- function(x, ...) {
   n <- nrow(x$data)
-  cat(sprintf("clusta clustering  |  method: %s  |  k = %d  |  n = %d, p = %d\n",
-              x$method, x$k, n, x$p))
+  cat(sprintf("clusta clustering  |  method: %s  |  k = %d requested, %d occupied  |  n = %d, p = %d\n",
+              x$method, x$k, sum(x$size > 0L), n, x$p))
   cat(sprintf("Cluster sizes: %s\n\n", paste(x$size, collapse = ", ")))
 
   cat("Cluster centres:\n")
@@ -27,7 +27,8 @@ print.clusta <- function(x, ...) {
   cat(sprintf(" (between_SS / total_SS = %5.1f %%)\n",
               100 * x$betweenss / x$totss))
 
-  cat(sprintf("\nModel diagnostics:  BIC = %.2f", x$bic))
+  cat("\nModel diagnostics:")
+  if (!is.na(x$bic)) cat(sprintf("  BIC = %.2f", x$bic))
   if (!is.na(x$avg.silwidth))
     cat(sprintf("   |   avg. silhouette width = %.3f", x$avg.silwidth))
   cat("\n")
@@ -60,8 +61,9 @@ print.clusta <- function(x, ...) {
 
 #' @export
 summary.clusta <- function(object, ...) {
-  cavg <- if (!is.null(object$silinfo))
-    object$silinfo$clus.avg.widths else rep(NA_real_, object$k)
+  cavg <- rep(NA_real_, object$k)
+  if (!is.null(object$silinfo))
+    cavg[which(object$size > 0L)] <- object$silinfo$clus.avg.widths
   cm <- round(object$centers, 4)
   colnames(cm) <- colnames(object$data) %||% paste0("V", seq_len(object$p))
   tab <- data.frame(
@@ -73,12 +75,12 @@ summary.clusta <- function(object, ...) {
     stringsAsFactors = FALSE
   )
   tab <- cbind(tab, cm)
-  cat(sprintf("clusta summary  |  method = %s  |  k = %d\n",
-              object$method, object$k))
+  cat(sprintf("clusta summary  |  method = %s  |  k = %d requested, %d occupied\n",
+              object$method, object$k, sum(object$size > 0L)))
   cat(sprintf("Total within SS = %.4f   Between SS = %.4f   (R^2 = %.3f)\n",
               object$tot.withinss, object$betweenss,
               object$betweenss / object$totss))
-  cat(sprintf("BIC = %.2f", object$bic))
+  if (!is.na(object$bic)) cat(sprintf("BIC = %.2f", object$bic))
   if (!is.na(object$avg.silwidth))
     cat(sprintf("   avg. silhouette width = %.3f", object$avg.silwidth))
   if (!is.null(object$gap_pct))

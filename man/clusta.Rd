@@ -12,11 +12,12 @@ clusta(
   score = NULL,
   direction = NULL,
   order = NULL,
-  adjacency = NULL,
   scale = FALSE,
   k_neighbors = 15L,
-  fit_engine = c("fitdistrplus", "fitverse", "best"),
-  fit_dists = "all"
+  fit_engine = c("auto", "fitverse", "fitdistrplus", "best"),
+  fit_dists = "all",
+  weights = NULL,
+  silhouette = NULL
 )
 }
 \arguments{
@@ -43,9 +44,6 @@ giving a custom projection direction for \code{"projection"}.}
 \item{order}{Optional vector defining the row ordering for \code{"sequence"}
 (e.g. a time stamp). If omitted, the current row order is used.}
 
-\item{adjacency}{Reserved for a user-supplied graph in \code{"graph"}
-(currently a minimum spanning tree is always built).}
-
 \item{scale}{Logical. Standardise columns before projection (default FALSE).
 Constant columns are given zero loading and omitted from the standardised
 PCA calculation because they contain no projection information.}
@@ -54,21 +52,41 @@ PCA calculation because they contain no projection information.}
 \code{method = "spectral"} (default 15). Other methods ignore it.}
 
 \item{fit_engine}{Which engine fits the candidate distributions in
-\code{method = "parametric"}. Other methods ignore it.
-\code{"fitdistrplus"} (default) searches the five standard families
-(normal, log-normal, gamma, Weibull, exponential) with
-\pkg{fitdistrplus}. \code{"fitverse"} searches the 52 continuous families
-of \pkg{FitVerse} instead, which removes the failure mode in which the
-true shape of the variable is absent from the candidate set.
-\code{"best"} fits with both engines. It keeps the boundaries with the
-lower \emph{empirical} sum of Wh*Sh. A family that wins on AIC does not
-always place better boundaries. Both non-default settings need
-\pkg{FitVerse}. They use \code{"fitdistrplus"} with a warning when
-\pkg{FitVerse} is not installed.}
+\code{method = "parametric"}. \code{"auto"} (default) uses
+\pkg{FitVerse} when it is installed and \pkg{fitdistrplus} otherwise, so
+the fitted family can depend on the installed packages. The returned
+\code{fit_engine} field records which one was used.
+\code{"fitverse"} searches the 52 continuous families of \pkg{FitVerse},
+or the families named in \code{fit_dists}. \code{"fitdistrplus"}
+searches five standard families (normal, log-normal, gamma, Weibull,
+exponential). \code{"best"} fits with both engines and keeps the
+boundaries with the lower \emph{empirical} sum of Wh*Sh, because a family
+that wins on AIC does not always place better boundaries.
+\code{"fitverse"} and \code{"best"} use \pkg{fitdistrplus} with a warning
+when \pkg{FitVerse} is not installed.
+For \code{method = "spectral"}, \code{"fitverse"} passes
+\code{fit_engine = "fitverse"} to \code{\link{spectral_mpdp}}. Any other
+value keeps the default \pkg{fitdistrplus} Stage 2 fit. Other methods
+ignore this argument.}
 
 \item{fit_dists}{Families offered to \code{fit_engine = "fitverse"}: either
 \code{"all"} (default) or a character vector of \pkg{FitVerse}
-distribution keys (see \code{FitVerse::fitverse_distributions()}).}
+distribution keys (see \code{FitVerse::fitverse_distributions()}). The
+short names \code{"norm"}, \code{"lnorm"}, \code{"exp"}, \code{"unif"}
+and \code{"triangle"} are translated to their \pkg{FitVerse} keys.}
+
+\item{weights}{Optional positive observation weights, one per row of
+\code{data}, for example survey design weights. Supported by
+\code{"wcss"}, \code{"projection"}, \code{"estvar"} and
+\code{"sequence"}. The dynamic program then minimises the weighted
+segment cost, the projection uses weighted principal components, and
+centres, sums of squares and the lower bound are weighted. The BIC is not
+defined for weighted fits and is returned as \code{NA}. The silhouette is
+computed from the unweighted distances.}
+
+\item{silhouette}{Logical. Compute silhouette widths. The calculation
+stores an \eqn{n \times n} distance matrix, so the default skips it
+when there are more than 5000 rows.}
 }
 \value{
 An object of class \code{"clusta"}: a list with \code{cluster},
@@ -99,9 +117,9 @@ A method can be selected automatically or supplied by the user.
   \item{\code{"parametric"}}{The model-fitting method: fits the
     best parametric distribution by AIC, then places boundaries by a DP on the
     fitted MODEL's Wh*Sh cost. The candidate families are fitted by
-    \pkg{fitdistrplus} by default. Set \code{fit_engine} to widen the search
-    to the 52 families of \pkg{FitVerse}.}
-  \item{\code{"spectral"}}{The S-MPDP method, and the one the paper proposes.
+    \pkg{FitVerse} when it is installed and by \pkg{fitdistrplus}
+    otherwise. See \code{fit_engine}.}
+  \item{\code{"spectral"}}{The S-MPDP method, the main method of the package.
     Stage 1 unfolds the data to a single 1-D signal through a locally scaled
     k-nearest-neighbour graph and the normalised Laplacian. Stage 2 places
     the boundaries on that signal with a distribution-fitting DP. This is the

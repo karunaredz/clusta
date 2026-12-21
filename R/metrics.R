@@ -3,7 +3,7 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # metrics.R  -  quality diagnostics reported for every clustering, matching what
 # established packages show (BIC as in mclust/Ckmeans.1d.dp, silhouette as in
@@ -35,21 +35,19 @@
   if (k < 2L) return(NULL)
   D <- as.matrix(stats::dist(X))            # n x n Euclidean distances
 
-  s <- numeric(n); nb <- integer(n)
-  for (i in seq_len(n)) {
-    ci <- cluster[i]
-    same <- which(cluster == ci)
-    a <- if (length(same) > 1L) sum(D[i, same]) / (length(same) - 1L) else 0
-    b <- Inf; nbl <- NA_integer_
-    for (l in labs) {
-      if (l == ci) next
-      other <- which(cluster == l)
-      d <- mean(D[i, other])
-      if (d < b) { b <- d; nbl <- l }
-    }
-    nb[i] <- nbl
-    s[i]  <- if (max(a, b) > 0) (b - a) / max(a, b) else 0
-  }
+  # Sum of distances from each row to every cluster, in one matrix product.
+  Z <- outer(cluster, labs, "==") * 1
+  S <- D %*% Z
+  cnt <- colSums(Z)
+  own <- match(cluster, labs)
+  idx <- cbind(seq_len(n), own)
+  a <- ifelse(cnt[own] > 1, S[idx] / (cnt[own] - 1), 0)
+  M <- sweep(S, 2, cnt, "/")
+  M[idx] <- Inf
+  nbi <- max.col(-M, ties.method = "first")
+  b <- M[cbind(seq_len(n), nbi)]
+  nb <- labs[nbi]
+  s <- ifelse(pmax(a, b) > 0, (b - a) / pmax(a, b), 0)
   list(widths = data.frame(cluster = cluster, neighbor = nb, sil_width = s),
        clus.avg.widths = as.numeric(tapply(s, cluster, mean)),
        avg.width = mean(s))
@@ -57,11 +55,15 @@
 
 
 # Attach BIC + silhouette to an clusta result.
-.clusta_finalize <- function(out) {
+.clusta_finalize <- function(out, silhouette = TRUE) {
   n <- nrow(out$data); p <- out$p
-  out$bic <- .clusta_bic(n, p, out$k, out$size, out$withinss)
-  sil <- tryCatch(.clusta_silhouette(out$data, out$cluster),
-                  error = function(e) NULL)
+  # The BIC below is a likelihood for unweighted rows, so it is not reported
+  # for weighted fits.
+  out$bic <- if (is.null(out$weights))
+    .clusta_bic(n, p, out$k, out$size, out$withinss) else NA_real_
+  sil <- if (isTRUE(silhouette))
+    tryCatch(.clusta_silhouette(out$data, out$cluster), error = function(e) NULL)
+  else NULL
   out$silinfo      <- sil
   out$avg.silwidth <- if (is.null(sil)) NA_real_ else sil$avg.width
   out

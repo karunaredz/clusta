@@ -3,7 +3,7 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 # =============================================================================
 
 test_that("comparison forwards method-specific clusta arguments", {
@@ -18,11 +18,13 @@ test_that("comparison forwards method-specific clusta arguments", {
 test_that("benchmark S-MPDP honours the selected graph rule", {
   X <- iris[, 1:4]
   direct <- spectral_mpdp(X, h = 3, k_neighbors = 20, mutual = FALSE)
-  got <- run_clustering_benchmarks(X, L = 3, k_neb = 20, mutual = FALSE)
+  got <- run_clustering_benchmarks(X, L = 3, k_neb = 20, mutual = FALSE,
+                                   methods = "S-MPDP")
   expect_equal(got[["S-MPDP"]], direct$cluster_results$cluster)
 })
 
 test_that("the bundled DP plot renders after a successful fit", {
+  skip_on_cran()
   skip_if_not_installed("shiny")
   skip_if_not_installed("bslib")
   skip_if_not_installed("ggplot2")

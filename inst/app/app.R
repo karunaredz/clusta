@@ -438,7 +438,7 @@ ui <- page_sidebar(
     nav_panel("Overview",
       layout_columns(fill = FALSE,
         value_box("Observations", textOutput("vb_n"), theme = "primary"),
-        value_box("Clusters found", textOutput("vb_k"), theme = "secondary"),
+        value_box("Groups (occupied / requested)", textOutput("vb_k"), theme = "secondary"),
         value_box("Best-fit distribution", textOutput("vb_dist"), theme = "success"),
         value_box("S-MPDP accuracy (ARI)", textOutput("vb_ari"), theme = "primary"),
         value_box("Graph pieces", textOutput("vb_comp"), theme = "secondary")),
@@ -533,7 +533,7 @@ sample limit is in the sidebar, and the panel reports when it is used.</p>
 <p>Neighbourhood size, k_neighbors, is the main setting. A larger value joins the
 graph more, a smaller value keeps it local. Fifteen is a sensible place to
 start, but the useful value is data-dependent and the range is wide: the
-published runs use 8 for the smiley shapes and 98 for the breast-cancer data.
+benchmark runs use 8 for the smiley shapes and 98 for the breast-cancer data.
 Sweep it on the Stability tab.</p>
 <p>If the value is too small, the graph can break into <b>disconnected
 pieces</b>. The resulting signal may then be misleading. One possible sign is
@@ -811,7 +811,10 @@ server <- function(input, output, session) {
 
   # ---- Overview -----------------------------------------------------------
   output$vb_n    <- renderText({ nrow(results()$X) })
-  output$vb_k    <- renderText({ length(unique(results()$pred)) })
+  output$vb_k    <- renderText({
+    r <- results()
+    sprintf("%d / %d", length(unique(r$pred)), r$k)
+  })
   output$vb_dist <- renderText({ toupper(results()$mp$distr) })
   output$vb_ari  <- renderText({ a <- results()$metrics["S-MPDP", "ARI"]
     if (is.na(a)) "n/a (no labels)" else sprintf("%.3f", a) })

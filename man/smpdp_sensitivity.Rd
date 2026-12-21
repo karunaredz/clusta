@@ -41,7 +41,7 @@ An object of class \code{"smpdp_sensitivity"}: a list with
 \description{
 Runs \code{\link{spectral_mpdp}} over a grid of \code{k_neighbors} and
 \code{h} values and scores every cell. This is the sensitivity analysis
-reported in the paper. It shows the values for which the method is stable.
+for S-MPDP. It shows the values for which the method is stable.
 }
 \details{
 Without \code{truth}, the grid uses average silhouette width. With

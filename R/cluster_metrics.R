@@ -3,13 +3,13 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # cluster_metrics.R
 # External and internal evaluation metrics for a clustering, and a small
-# benchmark runner that compares S-MPDP against the standard baselines used in
-# the paper. The metric formulas are implemented in base R so the core package
-# needs no extra dependency. 'clue' (accuracy) and 'cluster' (silhouette) are
+# benchmark runner that compares S-MPDP against standard baselines. The metric
+# formulas are implemented in base R so the core package needs no extra
+# dependency. 'clue' (accuracy) and 'cluster' (silhouette) are
 # used when available and otherwise return NA.
 # =============================================================================
 
@@ -134,7 +134,7 @@
 #' Evaluate a clustering, with or without ground-truth labels
 #'
 #' Computes eight standard scores in one call. The five external metrics
-#' reported in the paper compare the partition to known classes: Adjusted Rand
+#' compare the partition to known classes: Adjusted Rand
 #' Index (ARI), Normalised Mutual Information (NMI), Purity and label-matched
 #' Accuracy, plus the average Silhouette width. Three internal indices score
 #' the partition from the feature space alone and so are still returned when no

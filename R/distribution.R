@@ -3,7 +3,7 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # distribution.R
 # The distribution-FITTING clustering method. Instead of clustering the raw
@@ -72,6 +72,7 @@
                                    criterion = "AIC") {
   if (!requireNamespace("FitVerse", quietly = TRUE)) return(NULL)
   x <- x[is.finite(x)]
+  dists <- .fv_keys(dists)
 
   # fitverse() prints notes for candidates that do not converge. Capture that
   # output so a clusta() call keeps the console clear.
@@ -100,6 +101,20 @@
 
   list(name = fv$best_fit$dist_key, pdf = pdf, params = fv$best_fit$params,
        ranking = fv$ranking, engine = "fitverse")
+}
+
+
+# Translate the short family names used elsewhere in clusta (and in
+# fitdistrplus) into FitVerse registry keys. Names FitVerse already knows are
+# passed through unchanged.
+.fv_keys <- function(dists) {
+  if (identical(dists, "all")) return(dists)
+  map <- c(norm = "normal", lnorm = "lognormal", exp = "exponential",
+           unif = "uniform", triangle = "triangular")
+  d <- tolower(trimws(dists))
+  hit <- d %in% names(map)
+  d[hit] <- map[d[hit]]
+  unique(d)
 }
 
 
@@ -158,9 +173,14 @@
 # ---- method = "parametric" : fit a distribution, then model-based DP ---------
 .fit_distribution <- function(X, k, score = NULL, direction = NULL,
                               scale = FALSE, grid = 400L,
-                              fit_engine = c("fitdistrplus", "fitverse", "best"),
+                              fit_engine = c("auto", "fitverse", "fitdistrplus", "best"),
                               fit_dists = "all") {
   fit_engine <- match.arg(fit_engine)
+  # "auto" uses FitVerse when it is installed and fitdistrplus otherwise.
+  # Falling back is quiet here, because the user did not ask for FitVerse.
+  quiet <- fit_engine == "auto"
+  if (quiet) fit_engine <- if (requireNamespace("FitVerse", quietly = TRUE))
+    "fitverse" else "fitdistrplus"
   if (k < 2L) stop('method = "parametric" needs k >= 2')
   n <- nrow(X); p <- ncol(X)
   if (p == 1L) {
@@ -190,8 +210,9 @@
 
   bd_fv <- if (want_fv) .fit_bestdist_fitverse(v, dists = fit_dists) else NULL
   if (want_fv && is.null(bd_fv)) {
-    warning("FitVerse produced no usable fit; using \"fitdistrplus\"",
-            call. = FALSE)
+    if (!quiet)
+      warning("FitVerse produced no usable fit; using \"fitdistrplus\"",
+              call. = FALSE)
     fit_engine <- "fitdistrplus"
   }
 

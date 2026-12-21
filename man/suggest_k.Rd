@@ -4,7 +4,13 @@
 \alias{suggest_k}
 \title{Suggest the number of clusters from the spectral gap}
 \usage{
-suggest_k(data, k_neighbors = 15, k_max = 10, mutual = TRUE)
+suggest_k(
+  data,
+  k_neighbors = 15,
+  k_max = 10,
+  mutual = TRUE,
+  engine = c("auto", "dense", "sparse")
+)
 }
 \arguments{
 \item{data}{Numeric matrix or data.frame of features.}
@@ -16,6 +22,8 @@ matching the argument of the same name in \code{\link{spectral_mpdp}}.}
 
 \item{mutual}{Logical. Use \code{TRUE} (default) for the mutual k-NN rule,
 \code{FALSE} for the union rule.}
+
+\item{engine}{Stage 1 computation, as in \code{\link{spectral_mpdp}}.}
 }
 \value{
 An object of class \code{"smpdp_k"}: a list with \code{k} (the

@@ -3,7 +3,7 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # diagnostics.R
 # Two common questions after a clustering run are:
@@ -31,6 +31,7 @@
 #' @param k_neighbors Neighbourhood size for the Stage 1 graph (default 15),
 #'   matching the argument of the same name in \code{\link{spectral_mpdp}}.
 #' @param k_max Largest number of clusters to consider (default 10).
+#' @param engine Stage 1 computation, as in \code{\link{spectral_mpdp}}.
 #' @param mutual Logical. Use \code{TRUE} (default) for the mutual k-NN rule,
 #'   \code{FALSE} for the union rule.
 #'
@@ -48,7 +49,8 @@
 #' @seealso \code{\link{spectral_mpdp}}, \code{\link{cluster_stability}}
 #' @author Karuna G. Reddy, Gabiriele Bulivou, M. G. M. Khan
 #' @export
-suggest_k <- function(data, k_neighbors = 15, k_max = 10, mutual = TRUE) {
+suggest_k <- function(data, k_neighbors = 15, k_max = 10, mutual = TRUE,
+                      engine = c("auto", "dense", "sparse")) {
 
   data_mat <- as.matrix(data)
   if (any(is.na(data_mat)))
@@ -58,7 +60,8 @@ suggest_k <- function(data, k_neighbors = 15, k_max = 10, mutual = TRUE) {
     stop("'k_neighbors' must be smaller than the number of observations")
   k_max <- max(2L, min(as.integer(k_max), n - 1L))
 
-  uf <- .spectral_unfold(data_mat, k_max, k_neighbors, mutual = mutual)
+  uf <- .unfold(data_mat, k_max, k_neighbors, mutual = mutual,
+               engine = engine[1L], n_eigen = k_max + 1L)
   # Stage 1 selects eigenvectors by DECREASING ABSOLUTE eigenvalue, so the gap
   # must be read on that same scale. Signed differences would report a
   # negative "gap" wherever the signed spectrum turns back upwards.

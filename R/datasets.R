@@ -3,10 +3,10 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # datasets.R
-# Generators for the six synthetic benchmark datasets used in the paper. Each
+# Generators for the six synthetic benchmark datasets used for S-MPDP. Each
 # returns a data.frame with numeric feature columns (x, y) and a factor
 # `class` holding the ground-truth labels, so they drop straight into
 # spectral_mpdp() and cluster_metrics(). Seeds are set inside each generator so
@@ -84,7 +84,7 @@ gen_smiley <- function(n = 400) {
   # Keep this draw order to match the reference data from MASS::mvrnorm. That
   # function draws the matrix by column and then applies the eigenvectors of
   # Sigma. For Sigma = diag(0.01, 2), LAPACK uses a rotated basis. The mapping
-  # below reproduces the paper dataset without adding MASS as a dependency.
+  # below reproduces the benchmark dataset without adding MASS as a dependency.
   eye <- function(mu) {
     Z <- matrix(stats::rnorm(100), 50, 2)
     cbind(x = mu[1] - 0.1 * Z[, 2], y = mu[2] + 0.1 * Z[, 1])
@@ -118,7 +118,7 @@ gen_three_spirals <- function(n = 1200, noise = 0.02, cycles = 1.4) {
 gen_cassini <- function(n = 2000) {
   set.seed(123)
   # Preferred path: mlbench's reference generator, so the dataset is bit-for-bit
-  # the one used in the paper. It is only Suggested, so when it is absent we
+  # the one used for the benchmarks. It is only Suggested, so when it is absent we
   # fall back to an equivalent construction below rather than failing.
   if (requireNamespace("mlbench", quietly = TRUE)) {
     cas <- mlbench::mlbench.cassini(n)

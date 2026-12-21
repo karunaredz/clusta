@@ -3,7 +3,7 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # methods_fit.R
 # The individual clustering strategies. Each ".fit_*" function receives the
@@ -15,10 +15,10 @@
 
 
 # ---- method = "wcss" : exact global clustering of ONE variable --------------
-.fit_wcss <- function(X, k) {
+.fit_wcss <- function(X, k, w = NULL) {
   if (ncol(X) != 1L)
     stop('method = "wcss" is for a single variable; use "projection" for >1')
-  fit <- cluster.dp(X[, 1], k)
+  fit <- cluster.dp(X[, 1], k, w = w)
   labels <- integer(length(fit$cluster))
   labels[fit$order] <- fit$cluster            # map sorted labels to input order
   list(cluster = labels, scores = X[, 1], axis_label = "value",
@@ -29,7 +29,8 @@
 # ---- method = "projection" : reduce to 1-D, then exact 1-D DP ---------------
 # Build a 1-D score for a data matrix.
 # Priority: user `score` (length n) > user `direction` (length p) > PC1.
-.project_scores <- function(X, score = NULL, direction = NULL, scale = FALSE) {
+.project_scores <- function(X, score = NULL, direction = NULL, scale = FALSE,
+                           w = NULL) {
   n <- nrow(X); p <- ncol(X); info <- list()
   if (!is.null(score)) {
     if (length(score) != n) stop("'score' must have one value per row")
@@ -37,34 +38,49 @@
   } else if (!is.null(direction)) {
     if (length(direction) != p) stop("'direction' must have length ncol(data)")
     u <- direction / sqrt(sum(direction^2))
-    info$scores <- as.numeric(sweep(X, 2, colMeans(X)) %*% u)
+    ctr <- if (is.null(w)) colMeans(X) else colSums(X * w) / sum(w)
+    info$scores <- as.numeric(sweep(X, 2, ctr) %*% u)
     info$source <- "user direction"; info$direction <- u
   } else {
     keep <- rep(TRUE, p)
     if (isTRUE(scale)) {
-      s <- apply(X, 2, stats::sd)
+      s <- if (is.null(w)) apply(X, 2, stats::sd) else
+        sqrt(colSums(sweep(X, 2, colSums(X * w) / sum(w))^2 * w) / sum(w))
       keep <- is.finite(s) & s > sqrt(.Machine$double.eps)
       if (!any(keep))
         stop("cannot standardise the projection: every column is constant")
     }
-    pr <- stats::prcomp(X[, keep, drop = FALSE], center = TRUE, scale. = scale)
-    info$scores <- pr$x[, 1]
+    if (is.null(w)) {
+      pr <- stats::prcomp(X[, keep, drop = FALSE], center = TRUE, scale. = scale)
+      rot1 <- pr$rotation[, 1]; ev <- pr$sdev^2
+      info$scores <- pr$x[, 1]
+    } else {
+      # Weighted principal components: centre and scale with weighted moments,
+      # then take the leading right singular vector of sqrt(w) * Xc.
+      Z  <- X[, keep, drop = FALSE]
+      mu <- colSums(Z * w) / sum(w)
+      Zc <- sweep(Z, 2, mu)
+      if (isTRUE(scale)) Zc <- sweep(Zc, 2, sqrt(colSums(Zc^2 * w) / sum(w)), "/")
+      sv <- svd(Zc * sqrt(w), nu = 0, nv = 1)
+      rot1 <- sv$v[, 1]; ev <- sv$d^2
+      info$scores <- as.numeric(Zc %*% rot1)
+    }
     info$source <- "PC1"
     # Map loadings back to the original feature space. Constant columns have
     # zero loading because they carry no information after centring.
     info$direction <- numeric(p)
     names(info$direction) <- colnames(X)
-    info$direction[keep] <- pr$rotation[, 1]
-    info$var_explained <- (pr$sdev[1]^2) / sum(pr$sdev^2)
+    info$direction[keep] <- rot1
+    info$var_explained <- ev[1] / sum(ev)
   }
   info
 }
 
 # ---- method = "projection" : reduce to 1-D score, then exact 1-D WCSS DP -----
 .fit_projection <- function(X, k, score = NULL, direction = NULL,
-                            scale = FALSE) {
-  pj <- .project_scores(X, score, direction, scale)
-  fit <- cluster.dp(pj$scores, k, cost = "wcss")
+                            scale = FALSE, w = NULL) {
+  pj <- .project_scores(X, score, direction, scale, w = w)
+  fit <- cluster.dp(pj$scores, k, cost = "wcss", w = w)
   labels <- integer(nrow(X)); labels[fit$order] <- fit$cluster
   list(cluster = labels, scores = pj$scores, axis_label = "projection score",
        boundaries = fit$boundaries, direction = pj$direction,
@@ -78,17 +94,18 @@
 # This is the variance under Neyman allocation and has a global solution.
 # "gaussian" minimises the Gaussian NLL core. "wcss" is ordinary k-means.
 .fit_distributional <- function(X, k, objective = c("neyman", "gaussian", "wcss"),
-                                score = NULL, direction = NULL, scale = FALSE) {
+                                score = NULL, direction = NULL, scale = FALSE,
+                                w = NULL) {
   objective <- match.arg(objective)
   n <- nrow(X); p <- ncol(X)
   if (p == 1L) {
     s <- X[, 1]; axis <- "value"; dir <- NULL; ve <- NULL
   } else {
-    pj <- .project_scores(X, score, direction, scale)
+    pj <- .project_scores(X, score, direction, scale, w = w)
     s <- pj$scores; axis <- "projection score"
     dir <- pj$direction; ve <- pj$var_explained
   }
-  fit <- cluster.dp(s, k, cost = objective)
+  fit <- cluster.dp(s, k, cost = objective, w = w)
   labels <- integer(n); labels[fit$order] <- fit$cluster
   list(cluster = labels, scores = s, axis_label = axis,
        boundaries = fit$boundaries, direction = dir, var_explained = ve,
@@ -221,13 +238,14 @@
 
 
 # ---- method = "sequence" : exact clustering of ORDERED multivariate data ----
-.fit_sequence <- function(X, k, order = NULL) {
+.fit_sequence <- function(X, k, order = NULL, w = NULL) {
   n <- nrow(X)
   ord <- if (is.null(order)) seq_len(n) else {
     if (length(order) != n) stop("'order' must have one value per row")
     order(order)
   }
-  fit <- .segment_dp(X[ord, , drop = FALSE], k)
+  fit <- .segment_dp(X[ord, , drop = FALSE], k,
+                     w = if (is.null(w)) NULL else w[ord])
   labels <- integer(n)
   labels[ord] <- fit$cluster                # map ordered labels to input order
   list(cluster = labels, order = ord)
@@ -239,7 +257,7 @@
 # path. Use "sequence" for that case. On a general graph, build a minimum spanning tree and
 # greedily remove the k-1 edges giving the largest WCSS reduction, exactly like
 # the SKATER method used in spatial statistics.
-.fit_graph <- function(X, k, adjacency = NULL) {
+.fit_graph <- function(X, k) {
   n <- nrow(X)
   if (n < k) stop(sprintf("need at least k = %d rows", k))
 

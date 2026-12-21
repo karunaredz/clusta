@@ -3,11 +3,11 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # plot_smpdp.R
 # The six standard figures for an S-MPDP result, in base graphics (plot) and in
-# ggplot2 (autoplot). Keeping them in the package rather than in the companion
+# ggplot2 (autoplot). Keeping them in the package rather than in a separate
 # Shiny app means the app is a thin front end: every figure a user sees on
 # screen can be reproduced from the console with a single call, and both come
 # from the same code.
@@ -210,6 +210,7 @@ plot.smpdp <- function(x, which = c("clusters", "signal", "confidence",
       sel <- round(seq(1, n, length.out = max_points))
       A <- A[sel, sel]; l2 <- l2[sel]; n <- length(sel)
     }
+    A <- as.matrix(A)
     diag(A) <- max(A, na.rm = TRUE)
     # save only what we change, so a caller's par(mfrow=) survives
     op <- graphics::par(mar = c(4.6, 4.6, 3.6, 1.4), las = 1)
@@ -331,6 +332,7 @@ autoplot.smpdp <- function(object, which = c("clusters", "signal", "confidence",
       sel <- round(seq(1, n, length.out = max_points))
       A <- A[sel, sel]; l2 <- l2[sel]; n <- length(sel)
     }
+    A <- as.matrix(A)
     diag(A) <- max(A, na.rm = TRUE)
     df <- expand.grid(i = seq_len(n), j = seq_len(n)); df$w <- as.vector(A)
     brk <- cumsum(rle(l2)$lengths); brk <- brk[-length(brk)] + 0.5

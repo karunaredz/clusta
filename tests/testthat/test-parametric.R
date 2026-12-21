@@ -3,7 +3,7 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 # =============================================================================
 
 test_that("method='parametric' identifies the generating family", {
@@ -13,10 +13,14 @@ test_that("method='parametric' identifies the generating family", {
   # candidate family on typical data. The loop then fell through to a
   # moment-matched normal, so method = "parametric" silently meant "normal" and
   # the AIC comparison never ran. Each case below returned "norm" before the fix.
-  set.seed(42); expect_equal(clusta(rgamma(800, 2, 0.5),      k = 3, method = "parametric")$distr, "gamma")
-  set.seed(9);  expect_equal(clusta(rlnorm(800, 1, 0.6),      k = 3, method = "parametric")$distr, "lnorm")
-  set.seed(9);  expect_equal(clusta(rweibull(800, 1.8, 4),    k = 3, method = "parametric")$distr, "weibull")
-  set.seed(9);  expect_equal(clusta(rnorm(800, 10, 2),        k = 3, method = "parametric")$distr, "norm")
+  set.seed(42); expect_equal(clusta(rgamma(800, 2, 0.5),      k = 3, method = "parametric",
+                                      fit_engine = "fitdistrplus")$distr, "gamma")
+  set.seed(9);  expect_equal(clusta(rlnorm(800, 1, 0.6),      k = 3, method = "parametric",
+                                      fit_engine = "fitdistrplus")$distr, "lnorm")
+  set.seed(9);  expect_equal(clusta(rweibull(800, 1.8, 4),    k = 3, method = "parametric",
+                                      fit_engine = "fitdistrplus")$distr, "weibull")
+  set.seed(9);  expect_equal(clusta(rnorm(800, 10, 2),        k = 3, method = "parametric",
+                                      fit_engine = "fitdistrplus")$distr, "norm")
 })
 
 test_that("parametric boundaries beat uninformative equal-width cuts", {

@@ -8,3 +8,16 @@ _backups/
 *.tar.gz
 *.Rcheck/
 *.BEFORE_*
+
+# compiled objects
+src/*.o
+src/*.so
+src/*.dll
+
+# local analysis outputs, not part of the package
+ranking_ckpt/
+ranking_log.txt
+ranking_replication_results.rds
+
+# build products from unpacking a source tarball
+build/

@@ -3,10 +3,10 @@
 #   Karuna G. Reddy <karuna.reddy@auckland.ac.nz>
 #   Gabiriele Bulivou <gabiriele.bulivou@usp.ac.fj>
 #   M. G. M. Khan <mgm.khan@usp.ac.fj>
-# Package version: 1.0-1
+# Package version: 1.1-0
 #
 # reproduce.R
-# Functions for two analyses reported in the paper:
+# Functions for two standard S-MPDP analyses:
 #
 #   * S-MPDP sensitivity to k_neighbors and the cluster count h
 #   * Friedman average ranks across datasets and methods
@@ -19,7 +19,7 @@
 #'
 #' Runs \code{\link{spectral_mpdp}} over a grid of \code{k_neighbors} and
 #' \code{h} values and scores every cell. This is the sensitivity analysis
-#' reported in the paper. It shows the values for which the method is stable.
+#' for S-MPDP. It shows the values for which the method is stable.
 #'
 #' Without \code{truth}, the grid uses average silhouette width. With
 #' \code{truth}, the grid also reports ARI and NMI.
