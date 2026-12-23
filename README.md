@@ -1,74 +1,66 @@
-# clusta
+# clusta <img src="man/figures/logo.png" align="right" height="139" alt="clusta logo" />
 
+<!-- badges: start -->
 [![CRAN status](https://www.r-pkg.org/badges/version/clusta)](https://CRAN.R-project.org/package=clusta)
 [![CRAN downloads](https://cranlogs.r-pkg.org/badges/grand-total/clusta)](https://CRAN.R-project.org/package=clusta)
+[![License: GPL (>= 3)](https://img.shields.io/badge/license-GPL%20(%3E%3D%203)-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+<!-- badges: end -->
 
-**Spectral, distribution-aware, and dynamic-programming clustering in R.**
+**Spectral, distribution-aware and dynamic-programming clustering in R.**
 
-`clusta` provides a family of clustering methods built around dynamic
-programming. When observations can be placed on an ordered axis, the package
-finds the best contiguous partition for the stated objective. It also provides
-structured methods for multivariate data.
+clusta is a family of clustering methods built on dynamic programming. When the data can
+be placed on an ordered axis, it finds the best contiguous partition for the stated
+objective, not just a good one. For one variable, that answer is exact.
 
-The main method is S-MPDP, or Spectral Mathematical Programming Dynamic
-Programming clustering. It is designed for multivariate groups with complex
-shapes, including rings, spirals, and crescents.
+The main method, S-MPDP (Spectral Mathematical Programming Dynamic Programming), extends
+this to several variables. It is built for groups with complex shapes, such as rings,
+spirals and crescents, where methods based on centres fail.
 
-## Install
+<p align="center"><img src="man/figures/README-spirals.png" width="85%" alt="Three interleaved spirals: k-means mixes them up (ARI 0.03), while S-MPDP recovers each spiral (ARI 1.00)" /></p>
 
-From CRAN:
+On three interleaved spirals (`gen_three_spirals()`), k-means cuts across the arms, while
+S-MPDP recovers each spiral exactly.
+
+## Installation
 
 ```r
+# From CRAN
 install.packages("clusta")
-```
 
-The development version from GitHub:
-
-```r
+# Development version from GitHub
 # install.packages("remotes")
 remotes::install_github("karunaredz/clusta")
 ```
 
-We also recommend installing `FitVerse`. The fitted-distribution method
-(`method = "parametric"`) uses it to search 52 distribution families, and
-S-MPDP can use it with `fit_engine = "fitverse"`:
+We also recommend [FitVerse](https://github.com/karunaredz/FitVerse). The fitted-distribution
+method (`method = "parametric"`) uses it to search 52 families, and S-MPDP can use it with
+`fit_engine = "fitverse"`.
 
 ```r
 install.packages("FitVerse")
 ```
-
-Other optional packages provide extra figures, metrics, comparison methods,
-and the Shiny app.
-
-## What is new in 1.1-0
-
-* The exact dynamic programs now run in compiled C++ code. One million values
-  cluster in well under a second.
-* A sparse engine lets S-MPDP handle large data sets, such as 100,000 rows.
-  It is chosen automatically above 3,000 rows.
-* Observation weights, such as survey design weights, are supported by the
-  WCSS, projection, empirical-variance and sequence methods.
-* The S-MPDP boundary search is many times faster, with the same results.
-
-See `NEWS.md` for the full list.
 
 ## Quick start
 
 ```r
 library(clusta)
 
-data(ceramic)
+data(ceramic)                                   # 88 ceramic samples, 2 known groups
 X <- ceramic[, setdiff(names(ceramic), "class")]
 
 res <- spectral_mpdp(X, h = 2, k_neighbors = 41)
 res
-summary(res)
+#> S-MPDP clustering  |  n = 88, p = 17  |  h = 2  |  k_neighbors = 41 (mutual k-NN)
+#> Cluster sizes: 44, 44
+#> Mean assignment confidence: 0.963
 
-cluster_metrics(X, ceramic$class, res$cluster_results$cluster)
+cluster_metrics(X, ceramic$class, res$cluster_results$cluster)[c("ARI", "NMI", "Purity")]
+#>    ARI    NMI Purity
+#>      1      1      1
 ```
 
-For one variable, `clusta()` gives the exact optimal partition. Weights are
-optional:
+For one variable, `clusta()` gives the exact optimal partition. Weights, such as survey
+design weights, are optional:
 
 ```r
 income <- state.x77[, "Income"]
@@ -76,90 +68,93 @@ pop    <- state.x77[, "Population"]
 
 fit <- clusta(income, k = 3, method = "wcss", weights = pop)
 fit$boundaries
+#> [1] 3098.0 4056.5 4726.0 6315.0
 ```
 
-Six standard figures are available in base graphics. Matching `ggplot2`
-figures are also available when `ggplot2` is installed.
+Six standard figures are available in base graphics, with matching ggplot2 versions:
 
 ```r
-plot(res, "clusters")
-plot(res, "signal")
-plot(res, "confidence")
-plot(res, "eigengap")
-plot(res, "similarity")
-plot(res, "profile")
-
+plot(res, "clusters");  plot(res, "signal");      plot(res, "confidence")
+plot(res, "eigengap");  plot(res, "similarity");  plot(res, "profile")
 ggplot2::autoplot(res, "clusters")
 ```
 
 ## How S-MPDP works
 
-Stage 1 builds a locally scaled mutual k-nearest-neighbour graph. It uses the
-normalised Laplacian and its leading eigenvectors to unfold the data. PCA then
-reduces this representation to one ordered signal.
+1. **Unfold.** Build a locally scaled mutual k-nearest-neighbour graph, take the leading
+   eigenvectors of its normalised Laplacian, and reduce them to one ordered signal.
+2. **Cut.** Fit candidate distributions to that signal, choose one by AIC, and place the
+   cluster boundaries by dynamic programming.
 
-Stage 2 fits candidate distributions to that signal. It selects a distribution
-by AIC, then uses dynamic programming to place the cluster boundaries.
+The optimality applies to the one-dimensional signal and the fitted model, not to the
+original multivariate problem. The main setting is `k_neighbors`;
+`smpdp_sensitivity()` checks a range of values, and S-MPDP reports graph connectivity
+and isolated points so that a too-small neighbourhood is easy to spot.
 
-The optimality statement applies to the one-dimensional signal and fitted
-model. It does not claim a global optimum for the original multivariate
-clustering problem.
+## What is new in 1.1-0
 
-The main setting is `k_neighbors`. Use `smpdp_sensitivity()` to assess a range
-of values. S-MPDP also checks graph connectivity and reports isolated points.
-These checks help identify neighbourhood settings that are too small.
+* **Faster.** The exact dynamic programs now run in compiled C++. Exact WCSS clustering
+  of one variable takes O(k n log n) time, and the S-MPDP boundary search is many times
+  faster, with the same results.
+* **Larger data.** A sparse engine, chosen automatically above 3,000 rows, lets S-MPDP
+  handle large data sets.
+* **Observation weights** for the `"wcss"`, `"projection"`, `"estvar"` and `"sequence"`
+  methods.
+* **FitVerse by default** for `method = "parametric"` when it is installed.
+
+See [NEWS.md](NEWS.md) for the full list.
 
 ## Main tools
 
 | Task | Function |
 | --- | --- |
-| Suggest the number of clusters | `suggest_k()` |
+| Cluster one variable exactly | `clusta()`, `mpdp()` |
+| Cluster complex shapes | `spectral_mpdp()` |
+| Suggest the number of clusters | `suggest_k()`, `clusta_elbow()` |
 | Measure bootstrap stability | `cluster_stability()` |
-| Evaluate selected clustering metrics | `cluster_metrics()` |
-| Compare selected methods, including optional MSC | `run_clustering_benchmarks()` |
-| Compare methods across datasets | `friedman_ranks()` |
+| Evaluate against known labels | `cluster_metrics()` |
+| Compare methods | `clusta_compare()`, `run_clustering_benchmarks()`, `friedman_ranks()` |
 | Study tuning sensitivity | `smpdp_sensitivity()` |
-| Cluster one variable | `mpdp()` |
-| Use the broader method family | `clusta()` |
-| Compare candidate values of k | `clusta_elbow()` |
 
-`clusta()` supports the `"wcss"`, `"projection"`, `"estvar"`,
-`"parametric"`, `"spectral"`, `"exact2d"`, `"sweep"`, `"sequence"`, and
-`"graph"` methods. WCSS results include a lower bound and an optimality gap
-when these quantities are available.
+`clusta()` supports the `"wcss"`, `"projection"`, `"estvar"`, `"parametric"`,
+`"spectral"`, `"exact2d"`, `"sweep"`, `"sequence"` and `"graph"` methods. WCSS results
+include a lower bound and an optimality gap where these are available.
 
 ## Data
 
-The package includes seven real benchmark datasets: `glass`, `breast_cancer`,
-`raisin`, `rice`, `ceramic`, `image_segmentation`, and `waveform`. It also
-includes `v_shape`, `cassini`, and `smpdp_toy`, a small worked example for S-MPDP.
-
-Generators are provided for two moons, a V-shape, concentric circles, a smiley
-shape, three spirals, and a Cassini shape.
+Seven real benchmark data sets: `glass`, `breast_cancer`, `raisin`, `rice`, `ceramic`,
+`image_segmentation` and `waveform`, plus `v_shape`, `cassini` and `smpdp_toy`, a small
+worked example. Generators make two moons, a V shape, concentric circles, a smiley, three
+spirals and a Cassini shape.
 
 ## Shiny app
-
-The bundled Shiny app provides an interactive interface to the package. It can
-load data, run S-MPDP, select comparison methods and metrics, display
-diagnostics, and export results. The app uses package functions, so its
-analyses can also be reproduced from the R console.
-
-For uploaded data, the selected true-label column is excluded from the feature
-matrix automatically. This is important when labels are stored as numbers,
-because clustering on the label itself leaks the answer into the fit. Constant
-features are retained for clustering, but are omitted from standardised PCA
-diagnostics and reported in the interface.
 
 ```r
 shiny::runApp(system.file("app", package = "clusta"))
 ```
 
-## Vignettes
+The app loads data, runs S-MPDP and the comparison methods, shows the diagnostics and
+exports the results. It calls the package functions, so every analysis can be repeated at
+the console. A label column chosen for evaluation is left out of the clustering, so the
+answer never leaks into the fit.
 
-```r
-vignette("smpdp", package = "clusta")
-vignette("clusta", package = "clusta")
-```
+## Learn more
+
+* The vignettes: `vignette("smpdp", package = "clusta")` and
+  `vignette("clusta", package = "clusta")`
+* On the blog: [What is new in clusta 1.1-0](https://karunaredz.github.io/blog/posts/clusta-1.1-0/),
+  and the full guide [clusta 1.0-1: from ordered data to non-convex clusters](https://karunaredz.github.io/blog/posts/clusta-1.0-1/)
+
+## Part of strataVerse
+
+| | Package | What it does |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/karunaredz/clusta/main/man/figures/logo.png" height="60" alt="" /> | **clusta** | Dynamic-programming clustering, including S-MPDP |
+| <img src="https://raw.githubusercontent.com/karunaredz/stratifyR/main/man/figures/logo.png" height="60" alt="" /> | [stratifyR](https://github.com/karunaredz/stratifyR) | Optimum stratification of one variable |
+| <img src="https://raw.githubusercontent.com/karunaredz/multistrata/main/man/figures/logo.png" height="60" alt="" /> | [multistrata](https://github.com/karunaredz/multistrata) | Boundaries and allocation for several variables at once |
+| <img src="https://raw.githubusercontent.com/karunaredz/FitVerse/main/man/figures/logo.png" height="60" alt="" /> | [FitVerse](https://github.com/karunaredz/FitVerse) | Fitting and ranking 52 distribution families |
+
+See [strataVerse](https://github.com/karunaredz/strataVerse) for the collection.
 
 ## Citation
 
@@ -169,10 +164,10 @@ citation("clusta")
 
 ## Authors
 
-1. Karuna G. Reddy, `karuna.reddy@auckland.ac.nz`
-2. Gabiriele Bulivou, `gabiriele.bulivou@usp.ac.fj`
-3. M. G. M. Khan, `mgm.khan@usp.ac.fj`
+Karuna G. Reddy ([ORCID](https://orcid.org/0000-0002-9467-4668)), Gabiriele Bulivou and
+M. G. M. Khan. Bug reports and suggestions are welcome on the
+[issue tracker](https://github.com/karunaredz/clusta/issues).
 
 ## Licence
 
-GPL (>= 3).
+GPL (>= 3)
